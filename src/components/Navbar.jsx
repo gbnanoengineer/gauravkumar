@@ -1,6 +1,7 @@
 'use client'
 
 import { useTheme } from './theme-provider'
+import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { FaSun, FaMoon, FaFileDownload } from 'react-icons/fa'
@@ -179,9 +180,16 @@ export default function Navbar() {
           }`}>
             
             {/* Logo / Brand (Desktop & Mobile) */}
-            <a href="#home" className="flex items-center gap-2 px-2" onClick={(e) => handleNavClick(e, '#home')}>
-              <span className="text-base-content font-mono font-bold text-xl tracking-widest uppercase">
-                <span className="text-primary">{'>'}</span>GK_
+            <a href="#home" className="flex items-center gap-2 px-2" onClick={(e) => handleNavClick(e, '#home')} aria-label="Gaurav Kumar - Home">
+              <span className="w-10 h-10 flex items-center justify-center bg-white border-2 border-base-content overflow-hidden shrink-0">
+                <Image
+                  src="/gaurav_logo.png"
+                  alt="Gaurav Kumar logo"
+                  width={40}
+                  height={40}
+                  className="w-8 h-8 object-contain"
+                  priority
+                />
               </span>
             </a>
 
