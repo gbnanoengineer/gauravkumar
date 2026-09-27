@@ -21,7 +21,6 @@ import {
   Save,
   Loader2,
   Users,
-  Zap,
   AlertTriangle,
   Upload
 } from 'lucide-react';
@@ -52,7 +51,6 @@ export default function AdminCertifications() {
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [formError, setFormError] = useState('');
 
-  // Helper functions
   const parseDate = (dateString) => {
     if (!dateString) return null;
     const date = new Date(dateString);
@@ -117,11 +115,11 @@ export default function AdminCertifications() {
         const data = await response.json();
         setFormData(prev => ({ ...prev, pdfFile: data.url }));
       } else {
-        setFormError('Failed to upload file');
+        setFormError('Failed to upload certificate file');
       }
     } catch (error) {
-      console.error('Error uploading file:', error);
-      setFormError('Error uploading file');
+      console.error('Error uploading PDF:', error);
+      setFormError('Error uploading certificate file');
     } finally {
       setUploadingPdf(false);
     }
@@ -129,29 +127,31 @@ export default function AdminCertifications() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     setIsSubmitting(true);
     setFormError('');
 
     try {
-      const url = '/api/certifications';
+      const url = editingCertification 
+        ? `/api/certifications/${editingCertification._id}`
+        : '/api/certifications';
+      
       const method = editingCertification ? 'PUT' : 'POST';
-      const payload = editingCertification
-        ? { id: editingCertification._id, ...formData }
-        : formData;
-
+      
       const response = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(formData),
       });
 
       if (response.ok) {
         await fetchCertifications();
-        resetForm();
         setShowForm(false);
+        resetForm();
       } else {
-        const errorBody = await response.json().catch(() => ({}));
-        setFormError(errorBody.error || 'Failed to save certification');
+        const data = await response.json();
+        setFormError(data.error || 'Failed to save certification');
       }
     } catch (error) {
       console.error('Error saving certification:', error);
@@ -165,10 +165,8 @@ export default function AdminCertifications() {
     if (!certificationToDelete) return;
 
     try {
-      const response = await fetch('/api/certifications', {
+      const response = await fetch(`/api/certifications/${certificationToDelete._id}`, {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: certificationToDelete._id })
       });
 
       if (response.ok) {
@@ -207,418 +205,369 @@ export default function AdminCertifications() {
     setShowForm(true);
   };
 
-  // Animation variants
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: { staggerChildren: 0.1 }
-    }
-  };
-
-  const item = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0 }
-  };
-
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-base-200">
-        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+      <div className="flex items-center justify-center py-24">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-none animate-spin"></div>
       </div>
     );
   }
 
   return (
-    <motion.div 
-      initial="hidden"
-      animate="show"
-      variants={container}
-      className="min-h-screen bg-base-200 p-6 md:p-8 font-sans text-base-content"
-    >
-      <div className="max-w-7xl mx-auto space-y-8">
-        
-        {/* Header */}
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <motion.h1 
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="text-3xl font-bold tracking-tight text-base-content"
-            >
-              Certifications
-            </motion.h1>
-            <motion.p 
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1 }}
-              className="text-base-content/60 mt-1"
-            >
-              Manage your professional certifications and achievements.
-            </motion.p>
+    <div className="space-y-4 sm:space-y-6 font-sans text-base-content">
+      {/* Header Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-5 bg-base-100 border-2 border-base-content shadow-[3px_3px_0_0_currentColor]">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="text-primary font-mono text-xs font-black tracking-widest uppercase">[CREDENTIALS]</span>
+            <span className="text-base-content/40 font-mono text-xs">//</span>
+            <span className="text-base-content/60 font-mono text-xs uppercase">ACCREDITATIONS</span>
           </div>
-          
-          <button
-            
-            
-            onClick={() => {
-              resetForm();
-              setShowForm(true);
-            }}
-            className="bg-primary text-base-100 border-2 border-base-content px-6 py-3 font-mono font-bold uppercase tracking-widest flex items-center gap-2 shadow-[4px_4px_0_0_currentColor] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all duration-200"
-          >
-            <Plus className="w-5 h-5" />
-            <span>Add Certification</span>
-          </button>
-        </header>
+          <h1 className="text-xl sm:text-2xl font-mono font-black uppercase tracking-wider text-base-content mt-0.5">
+            CERTIFICATIONS_MANAGER
+          </h1>
+        </div>
+        
+        <button
+          onClick={() => {
+            resetForm();
+            setShowForm(true);
+          }}
+          className="bg-primary text-primary-content border-2 border-base-content px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-[2px_2px_0_0_currentColor] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:brightness-110 transition-all shrink-0 self-stretch sm:self-auto"
+        >
+          <Plus className="w-4 h-4" />
+          <span>ADD_CERTIFICATION</span>
+        </button>
+      </div>
 
-        {/* Stats Cards - Bento Style */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          {[
-            { 
-              label: 'Total Certifications', 
-              value: certifications.length, 
-              icon: Award,
-              color: 'text-primary',
-              bg: 'bg-base-100',
-              borderColor: 'border-base-content'
-            },
-            { 
-              label: 'Active', 
-              value: certifications.length, // Placeholder logic
-              icon: CheckCircle,
-              color: 'text-emerald-600',
-              bg: 'bg-emerald-50',
-              borderColor: 'border-base-content'
-            },
-            { 
-              label: 'Unique Issuers', 
-              value: new Set(certifications.map(c => c.issuer)).size, 
-              icon: Users,
-              color: 'text-blue-600',
-              bg: 'bg-blue-50',
-              borderColor: 'border-base-content'
-            },
-            { 
-              label: 'With Credentials', 
-              value: certifications.filter(c => c.credentialLink || c.pdfFile).length,
-              icon: FileText,
-              color: 'text-orange-600',
-              bg: 'bg-orange-50',
-              borderColor: 'border-base-content'
-            }
-          ].map((stat, i) => (
-            <motion.div 
+      {/* 2x2 on Mobile, 4-col on Desktop Metric Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        {[
+          { label: 'Total Certs', value: certifications.length, icon: Award, color: 'text-primary' },
+          { label: 'Unique Issuers', value: new Set(certifications.map(c => c.issuer)).size, icon: Users, color: 'text-blue-400' },
+          { label: 'Verified Links', value: certifications.filter(c => c.credentialLink || c.pdfFile).length, icon: FileText, color: 'text-emerald-400' },
+          { label: 'Active Filter', value: filteredCertifications.length, icon: CheckCircle, color: 'text-amber-400' }
+        ].map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <div 
               key={stat.label}
-              variants={item}
-              whileHover={{ y: -5 }}
-              className={`bg-base-100 border-4 border-base-content p-6 shadow-[4px_4px_0_0_currentColor] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all duration-200`}
+              className="p-3 sm:p-4 bg-base-100 border-2 border-base-content shadow-[2px_2px_0_0_currentColor] flex flex-col justify-between"
             >
-              <div className="flex justify-between items-start mb-4">
-                <div className={`p-3 rounded-none ${stat.bg} ${stat.color}`}>
-                  <stat.icon className="w-6 h-6" />
-                </div>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-mono font-bold uppercase text-base-content/60">
+                  {stat.label}
+                </span>
+                <Icon className={`w-4 h-4 ${stat.color}`} />
               </div>
-              <div>
-                <div className="text-3xl font-bold tracking-tight text-base-content mb-1">{stat.value}</div>
-                <div className="text-sm font-medium text-base-content/60">{stat.label}</div>
+              <div className="text-2xl sm:text-3xl font-mono font-black text-base-content">
+                {String(stat.value).padStart(2, '0')}
               </div>
-            </motion.div>
-          ))}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Search & View Mode Bar */}
+      <div className="bg-base-100 p-3 sm:p-4 border-2 border-base-content shadow-[2px_2px_0_0_currentColor] flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-base-content/40" />
+          <input 
+            type="text" 
+            placeholder="Search certifications, issuer, skills..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-9 pr-3 py-2 bg-base-200/50 border border-base-content/50 font-mono text-xs text-base-content placeholder-base-content/40 focus:outline-none focus:border-primary transition-all"
+          />
         </div>
+        <div className="flex items-center gap-1 bg-base-200 p-1 border border-base-content/40 self-end sm:self-auto">
+          <button 
+            onClick={() => setViewMode('grid')}
+            className={`p-1.5 border border-base-content/40 transition-all ${viewMode === 'grid' ? 'bg-primary text-primary-content font-bold' : 'text-base-content/60 hover:text-base-content'}`}
+            title="Grid view"
+          >
+            <Grid className="w-3.5 h-3.5" />
+          </button>
+          <button 
+            onClick={() => setViewMode('list')}
+            className={`p-1.5 border border-base-content/40 transition-all ${viewMode === 'list' ? 'bg-primary text-primary-content font-bold' : 'text-base-content/60 hover:text-base-content'}`}
+            title="List view"
+          >
+            <List className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
 
-        {/* Search & Filter Bar */}
-        <motion.div variants={item} className="bg-base-100 p-4 border-4 border-base-content shadow-[8px_8px_0_0_currentColor] flex flex-col md:flex-row gap-4 items-center">
-            <div className="relative flex-1 w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-base-content/40" />
-              <input 
-                type="text" 
-                placeholder="Search certifications..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-base-100 border-2 border-base-content focus:outline-none focus:ring-0 focus:border-primary font-mono text-base-content transition-all"
-              />
-            </div>
-            <div className="flex items-center gap-2 bg-base-200 p-1 rounded-none border border-base-content">
-               <button 
-                  onClick={() => setViewMode('grid')}
-                  className={`p-2 border-2 border-base-content transition-all ${viewMode === 'grid' ? 'bg-base-100 shadow-[2px_2px_0_0_currentColor] text-primary' : 'bg-base-100 shadow-[2px_2px_0_0_currentColor] text-base-content/40 hover:text-base-content'}`}
-               >
-                  <Grid className="w-4 h-4" />
-               </button>
-               <button 
-                  onClick={() => setViewMode('list')}
-                  className={`p-2 border-2 border-base-content transition-all ${viewMode === 'list' ? 'bg-base-100 shadow-[2px_2px_0_0_currentColor] text-primary' : 'bg-base-100 shadow-[2px_2px_0_0_currentColor] text-base-content/40 hover:text-base-content'}`}
-               >
-                  <List className="w-4 h-4" />
-               </button>
-            </div>
-        </motion.div>
+      {/* Certifications List */}
+      <div className={viewMode === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4' : 'space-y-3'}>
+        {filteredCertifications.length > 0 ? (
+          filteredCertifications.map((cert, index) => (
+            <div
+              key={cert._id || cert.id || index}
+              className={`bg-base-100 border-2 border-base-content shadow-[3px_3px_0_0_currentColor] hover:border-primary/80 transition-all p-3.5 sm:p-5 flex flex-col justify-between ${viewMode === 'list' ? 'md:flex-row md:items-center' : ''}`}
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 bg-primary/20 border border-primary text-primary flex items-center justify-center shrink-0">
+                      <Award className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="font-mono text-sm font-bold text-base-content uppercase truncate">
+                        {cert.title}
+                      </h2>
+                      <p className="text-xs font-mono text-primary font-bold truncate">
+                        {cert.issuer}
+                      </p>
+                    </div>
+                  </div>
 
-        {/* Certifications List */}
-        <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' : 'space-y-4'}>
-            {filteredCertifications.map((cert, index) => (
-              <motion.div
-                key={cert._id || cert.id || index}
-                variants={item}
-                layout
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                whileHover={{ y: -5 }}
-                className={`bg-base-100 border-4 border-base-content shadow-[8px_8px_0_0_currentColor] hover:shadow-[4px_4px_0_0_currentColor] transition-all p-6 group ${viewMode === 'list' ? 'flex items-center gap-6' : 'flex flex-col'}`}
-              >
-                <div className="flex justify-between items-start mb-4 w-full">
-                   <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 bg-base-100 rounded-none flex items-center justify-center shrink-0">
-                         <Award className="w-6 h-6 text-primary" />
-                      </div>
-                      <div>
-                         <h3 className="text-lg font-bold text-base-content group-hover:text-primary transition-colors line-clamp-1">{cert.title}</h3>
-                         <p className="text-sm text-base-content/60 font-medium">{cert.issuer}</p>
-                      </div>
-                   </div>
-                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button 
-                         onClick={() => handleEdit(cert)}
-                         className="p-2 hover:bg-base-100 text-base-content/40 hover:text-primary  transition-colors"
-                      >
-                         <Edit className="w-4 h-4" />
-                      </button>
-                      <button 
-                         onClick={() => {
-                            setCertificationToDelete(cert);
-                            setShowDeleteModal(true);
-                         }}
-                         className="p-2 hover:bg-base-100 text-base-content/40 hover:text-error  transition-colors"
-                      >
-                         <Trash2 className="w-4 h-4" />
-                      </button>
-                   </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button 
+                      onClick={() => handleEdit(cert)}
+                      className="p-1.5 bg-base-200 border border-base-content/40 hover:bg-primary hover:text-base-100 transition-colors"
+                    >
+                      <Edit className="w-3 h-3" />
+                    </button>
+                    <button 
+                      onClick={() => {
+                        setCertificationToDelete(cert);
+                        setShowDeleteModal(true);
+                      }}
+                      className="p-1.5 bg-error/10 border border-error/40 text-error hover:bg-error hover:text-base-100 transition-colors"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
 
-                <div className={`space-y-3 ${viewMode === 'list' ? 'flex-1 grid grid-cols-2 gap-4 items-center space-y-0!' : ''}`}>
-                   {cert.date && (
-                      <div className="flex items-center gap-2 text-sm text-base-content/70">
-                         <Calendar className="w-4 h-4 text-base-content/40" />
-                         <span>{formatDateForDisplay(cert.date)}</span>
-                      </div>
-                   )}
-                   
-                   <div className="flex items-center gap-3">
-                      {(cert.credentialLink || cert.credentialUrl) && (
-                         <a href={cert.credentialLink || cert.credentialUrl} target="_blank" className="text-xs font-semibold text-primary bg-base-100 px-2.5 py-1  hover:bg-base-100 transition-colors flex items-center gap-1">
-                            <Globe className="w-3 h-3" /> Credential
-                         </a>
-                      )}
-                      {cert.pdfFile && (
-                         <a href={cert.pdfFile} target="_blank" className="text-xs font-semibold text-secondary bg-base-100 px-2.5 py-1  hover:bg-base-100 transition-colors flex items-center gap-1">
-                            <FileText className="w-3 h-3" /> Certificate
-                         </a>
-                      )}
-                   </div>
-                   
-                   {cert.skills && cert.skills.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                         {cert.skills.slice(0, 3).map((skill, i) => (
-                            <span key={i} className="px-2 py-0.5 bg-base-200 border border-base-content rounded text-xs font-medium text-base-content/70">
-                               {skill}
-                            </span>
-                         ))}
-                         {cert.skills.length > 3 && (
-                            <span className="px-2 py-0.5 bg-base-200 border border-base-content rounded text-xs font-medium text-base-content/60">
-                               +{cert.skills.length - 3}
-                            </span>
-                         )}
-                      </div>
-                   )}
+                {cert.date && (
+                  <div className="inline-flex items-center gap-1.5 text-[10px] font-mono text-base-content/60 px-2 py-0.5 bg-base-200/60 border border-base-content/30 mb-2">
+                    <Calendar className="w-3 h-3 text-base-content/40" />
+                    <span>{formatDateForDisplay(cert.date)}</span>
+                  </div>
+                )}
+
+                {/* Links: Credential & PDF */}
+                <div className="flex items-center gap-2 mb-2 flex-wrap">
+                  {(cert.credentialLink || cert.credentialUrl) && (
+                    <a 
+                      href={cert.credentialLink || cert.credentialUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-[10px] font-mono font-bold uppercase text-primary bg-primary/10 border border-primary/40 px-2 py-0.5 hover:bg-primary hover:text-base-100 transition-colors flex items-center gap-1"
+                    >
+                      <Globe className="w-2.5 h-2.5" /> VERIFY
+                    </a>
+                  )}
+                  {cert.pdfFile && (
+                    <a 
+                      href={cert.pdfFile} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-[10px] font-mono font-bold uppercase text-secondary bg-secondary/10 border border-secondary/40 px-2 py-0.5 hover:bg-secondary hover:text-base-100 transition-colors flex items-center gap-1"
+                    >
+                      <FileText className="w-2.5 h-2.5" /> PDF_DOC
+                    </a>
+                  )}
                 </div>
 
-              </motion.div>
-            ))}
-        </div>
-
+                {cert.skills && cert.skills.length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-2 border-t border-base-content/20">
+                    {cert.skills.map((skill, i) => (
+                      <span key={i} className="px-1.5 py-0.5 bg-base-200 border border-base-content/30 text-[10px] font-mono text-base-content/80">
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="col-span-full py-12 text-center text-base-content/40 bg-base-100 border border-dashed border-base-content/30">
+            <Award className="w-8 h-8 mx-auto mb-2 opacity-30" />
+            <p className="font-mono text-xs uppercase">NO_CERTIFICATIONS_FOUND</p>
+          </div>
+        )}
       </div>
 
       {/* Add/Edit Modal */}
       <AnimatePresence>
         {showForm && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-base-100 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-          >
+          <div className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center z-50 p-2 sm:p-4">
             <motion.div
-               initial={{ opacity: 0, scale: 0.95, y: 20 }}
-               animate={{ opacity: 1, scale: 1, y: 0 }}
-               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-               className="bg-base-100 rounded-none w-full max-w-2xl overflow-hidden shadow-[4px_4px_0_0_currentColor] flex flex-col max-h-[90vh]"
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              className="bg-base-100 border-2 border-base-content w-full max-w-xl max-h-[92vh] sm:max-h-[88vh] shadow-[8px_8px_0_0_currentColor] flex flex-col overflow-hidden"
             >
-               <div className="bg-primary p-6 flex items-center justify-between text-base-100 border-b-4 border-base-content shrink-0">
-                  <h3 className="text-xl font-bold flex items-center gap-2">
-                     <Award className="w-6 h-6" />
-                     {editingCertification ? 'Edit Certification' : 'Add Certification'}
-                  </h3>
-                  <button onClick={() => setShowForm(false)} className="p-2 hover:bg-primary-content/20 rounded-none transition-colors">
-                     <X className="w-5 h-5" />
-                  </button>
-               </div>
-               
-               <div className="flex-1 overflow-y-auto p-6 md:p-8">
-                  <form id="certForm" onSubmit={handleSubmit} className="space-y-6">
-                     <div className="space-y-2">
-                        <label className="text-sm font-semibold text-base-content/80">Title</label>
-                        <input 
-                           required
-                           type="text" 
-                           value={formData.title}
-                           onChange={(e) => setFormData({...formData, title: e.target.value})}
-                           className="w-full px-4 py-3 bg-base-200 border-2 border-base-content rounded-none focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
-                           placeholder="AWS Certified Solutions Architect"
-                        />
-                     </div>
-                     
-                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                           <label className="text-sm font-semibold text-base-content/80">Issuer</label>
-                           <input 
-                              required
-                              type="text" 
-                              value={formData.issuer}
-                              onChange={(e) => setFormData({...formData, issuer: e.target.value})}
-                              className="w-full px-4 py-3 bg-base-200 border-2 border-base-content rounded-none focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
-                              placeholder="Amazon Web Services"
-                           />
-                        </div>
-                        <div className="space-y-2">
-                           <label className="text-sm font-semibold text-base-content/80">Date</label>
-                           <input 
-                              type="date" 
-                              value={formData.date}
-                              onChange={(e) => setFormData({...formData, date: e.target.value})}
-                              className="w-full px-4 py-3 bg-base-200 border-2 border-base-content rounded-none focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
-                           />
-                        </div>
-                     </div>
-
-                     <div className="space-y-2">
-                        <label className="text-sm font-semibold text-base-content/80">Credential URL</label>
-                        <input
-                           type="url"
-                           value={formData.credentialLink}
-                           onChange={(e) => setFormData({...formData, credentialLink: e.target.value})}
-                           className="w-full px-4 py-3 bg-base-200 border-2 border-base-content rounded-none focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
-                           placeholder="https://..."
-                        />
-                     </div>
-
-                     <div className="space-y-2">
-                        <label className="text-sm font-semibold text-base-content/80">Certificate PDF</label>
-                        <div className="flex gap-2">
-                           <input
-                              type="url"
-                              value={formData.pdfFile}
-                              onChange={(e) => setFormData({...formData, pdfFile: e.target.value})}
-                              className="flex-1 px-4 py-3 bg-base-200 border-2 border-base-content rounded-none focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
-                              placeholder="https://example.com/certificate.pdf or upload below"
-                           />
-                           <label className="cursor-pointer px-4 py-3 bg-base-200 border-2 border-base-content hover:bg-base-300 text-base-content/80 font-medium transition-colors flex items-center gap-2 shrink-0">
-                              <Upload className="w-5 h-5" />
-                              <span className="hidden sm:inline">{uploadingPdf ? 'Uploading...' : 'Upload'}</span>
-                              <input
-                                 type="file"
-                                 className="hidden"
-                                 accept="application/pdf,image/*"
-                                 disabled={uploadingPdf}
-                                 onChange={handlePdfUpload}
-                              />
-                           </label>
-                        </div>
-                     </div>
-
-                     <div className="space-y-2">
-                        <label className="text-sm font-semibold text-base-content/80">Skills (comma separated)</label>
-                        <textarea 
-                           rows={2}
-                           value={Array.isArray(formData.skills) ? formData.skills.join(', ') : formData.skills}
-                           onChange={(e) => setFormData({...formData, skills: e.target.value.split(',').map(s => s.trim())})}
-                           className="w-full px-4 py-3 bg-base-200 border-2 border-base-content rounded-none focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all resize-none"
-                           placeholder="Cloud Computing, React, Design..."
-                        />
-                     </div>
-                  </form>
-               </div>
-
-               <div className="p-6 border-t border-base-content bg-base-200 shrink-0 flex items-center justify-between gap-3">
-                  {formError ? (
-                     <p className="text-error text-sm font-medium flex items-center gap-2"><AlertTriangle className="w-4 h-4 shrink-0" />{formError}</p>
-                  ) : <span />}
-                  <div className="flex gap-3 shrink-0">
-                     <button
-                        type="button"
-                        onClick={() => setShowForm(false)}
-                        className="px-6 py-2.5 rounded-none font-medium text-base-content/70 hover:bg-base-300 transition-colors"
-                     >
-                        Cancel
-                     </button>
-                     <button
-                        type="submit"
-                        form="certForm"
-                        disabled={isSubmitting}
-                        className="bg-primary text-base-100 border-2 border-base-content px-8 py-3 font-mono font-bold uppercase tracking-widest flex items-center gap-2 shadow-[4px_4px_0_0_currentColor] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                     >
-                        {isSubmitting ? 'Saving...' : 'Save Certification'}
-                     </button>
+              <div className="bg-base-200 px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between border-b-2 border-base-content shrink-0">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 bg-primary/20 border border-primary flex items-center justify-center text-primary">
+                    <Award className="w-3.5 h-3.5" />
                   </div>
-               </div>
+                  <h3 className="font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-base-content">
+                    {editingCertification ? 'EDIT_CERTIFICATION_RECORD' : 'ADD_CERTIFICATION_RECORD'}
+                  </h3>
+                </div>
+                <button onClick={() => setShowForm(false)} className="p-1.5 border border-base-content/40 bg-base-100 hover:bg-base-content hover:text-base-100 transition-colors">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+                <form id="certForm" onSubmit={handleSubmit} className="space-y-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-mono font-bold text-base-content/80 uppercase">TITLE *</label>
+                    <input 
+                      required
+                      type="text" 
+                      value={formData.title}
+                      onChange={(e) => setFormData({...formData, title: e.target.value})}
+                      className="w-full px-3 py-2 bg-base-200/50 border border-base-content/60 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all"
+                      placeholder="e.g. AWS Certified Solutions Architect"
+                    />
+                  </div>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-mono font-bold text-base-content/80 uppercase">ISSUER *</label>
+                      <input 
+                        required
+                        type="text" 
+                        value={formData.issuer}
+                        onChange={(e) => setFormData({...formData, issuer: e.target.value})}
+                        className="w-full px-3 py-2 bg-base-200/50 border border-base-content/60 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all"
+                        placeholder="e.g. Amazon Web Services"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-mono font-bold text-base-content/80 uppercase">ISSUE_DATE</label>
+                      <input 
+                        type="date" 
+                        value={formData.date}
+                        onChange={(e) => setFormData({...formData, date: e.target.value})}
+                        className="w-full px-3 py-2 bg-base-200/50 border border-base-content/60 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all"
+                      />
+                    </div>
+                  </div>
 
+                  <div className="space-y-1">
+                    <label className="text-xs font-mono font-bold text-base-content/80 uppercase">CREDENTIAL_URL</label>
+                    <input
+                      type="url"
+                      value={formData.credentialLink}
+                      onChange={(e) => setFormData({...formData, credentialLink: e.target.value})}
+                      className="w-full px-3 py-2 bg-base-200/50 border border-base-content/60 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all"
+                      placeholder="https://..."
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-mono font-bold text-base-content/80 uppercase">CERTIFICATE_PDF / UPLOAD</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
+                        value={formData.pdfFile}
+                        onChange={(e) => setFormData({...formData, pdfFile: e.target.value})}
+                        className="flex-1 px-3 py-2 bg-base-200/50 border border-base-content/60 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all"
+                        placeholder="https://... or upload below"
+                      />
+                      <label className="cursor-pointer px-3 py-2 bg-base-200 border border-base-content/60 hover:bg-base-300 font-mono text-xs font-bold uppercase transition-colors flex items-center gap-1.5 shrink-0">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{uploadingPdf ? '...' : 'UPLOAD'}</span>
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="application/pdf,image/*"
+                          disabled={uploadingPdf}
+                          onChange={handlePdfUpload}
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-mono font-bold text-base-content/80 uppercase">SKILLS (COMMA SEPARATED)</label>
+                    <textarea 
+                      rows={2}
+                      value={Array.isArray(formData.skills) ? formData.skills.join(', ') : formData.skills}
+                      onChange={(e) => setFormData({...formData, skills: e.target.value.split(',').map(s => s.trim())})}
+                      className="w-full px-3 py-2 bg-base-200/50 border border-base-content/60 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all resize-none"
+                      placeholder="Cloud Computing, React, Docker..."
+                    />
+                  </div>
+                </form>
+              </div>
+
+              <div className="p-3 sm:p-4 border-t-2 border-base-content bg-base-200 shrink-0 flex items-center justify-between gap-3">
+                {formError ? (
+                  <p className="text-error text-xs font-mono font-bold flex items-center gap-1 truncate">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />{formError}
+                  </p>
+                ) : <span />}
+                <div className="flex gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowForm(false)}
+                    className="px-4 py-2 border border-base-content/40 font-mono text-xs font-bold uppercase hover:bg-base-300 transition-colors"
+                  >
+                    CANCEL
+                  </button>
+                  <button
+                    type="submit"
+                    form="certForm"
+                    disabled={isSubmitting}
+                    className="bg-primary text-primary-content border-2 border-base-content px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-[2px_2px_0_0_currentColor] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:brightness-110 transition-all disabled:opacity-50"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>{isSubmitting ? 'SAVING...' : 'SAVE_CERTIFICATION'}</span>
+                  </button>
+                </div>
+              </div>
             </motion.div>
-          </motion.div>
+          </div>
         )}
       </AnimatePresence>
       
       {/* Delete Confirmation Modal */}
       <AnimatePresence>
-         {showDeleteModal && (
+        {showDeleteModal && (
+          <div className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center z-50 p-4">
             <motion.div
-               initial={{ opacity: 0 }}
-               animate={{ opacity: 1 }}
-               exit={{ opacity: 0 }}
-               className="fixed inset-0 bg-base-100 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-base-100 border-2 border-base-content shadow-[6px_6px_0_0_currentColor] max-w-sm w-full p-5 text-center"
             >
-               <motion.div
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  className="bg-base-100 rounded-none shadow-[4px_4px_0_0_currentColor] max-w-sm w-full p-6 text-center"
-               >
-                  <div className="w-16 h-16 bg-base-100 rounded-none flex items-center justify-center mx-auto mb-4">
-                     <AlertTriangle className="w-8 h-8 text-error" />
-                  </div>
-                  <h3 className="text-xl font-bold text-base-content mb-2">Delete Certification?</h3>
-                  <p className="text-base-content/60 mb-6">
-                     Are you sure you want to delete <span className="font-semibold text-base-content">"{certificationToDelete?.title}"</span>? This action cannot be undone.
-                  </p>
-                  <div className="flex gap-3 justify-center">
-                     <button 
-                        onClick={() => setShowDeleteModal(false)}
-                        className="px-5 py-2.5 rounded-none font-medium text-base-content/70 hover:bg-base-200 transition-colors"
-                     >
-                        Cancel
-                     </button>
-                     <button 
-                        onClick={handleDelete}
-                        className="bg-error text-error-content px-5 py-2.5 rounded-none font-semibold hover:bg-base-100 transition-colors shadow-[4px_4px_0_0_currentColor] "
-                     >
-                        Delete
-                     </button>
-                  </div>
-               </motion.div>
+              <div className="w-12 h-12 bg-error/10 border border-error text-error flex items-center justify-center mx-auto mb-3">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-mono font-bold text-base-content uppercase tracking-wider mb-1">
+                DELETE_CERTIFICATION?
+              </h3>
+              <p className="text-xs font-mono text-base-content/60 mb-5">
+                Permanently purge <span className="text-base-content font-bold">{certificationToDelete?.title}</span>?
+              </p>
+              <div className="flex gap-2">
+                <button 
+                  onClick={() => setShowDeleteModal(false)}
+                  className="flex-1 py-2 bg-base-200 border border-base-content/40 font-mono text-xs font-bold uppercase hover:bg-base-300 transition-colors"
+                >
+                  CANCEL
+                </button>
+                <button 
+                  onClick={handleDelete}
+                  className="flex-1 py-2 bg-error text-base-100 border border-base-content font-mono text-xs font-bold uppercase hover:brightness-110 transition-all shadow-[2px_2px_0_0_currentColor]"
+                >
+                  CONFIRM
+                </button>
+              </div>
             </motion.div>
-         )}
+          </div>
+        )}
       </AnimatePresence>
-
-    </motion.div>
+    </div>
   );
 }

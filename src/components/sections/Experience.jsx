@@ -147,9 +147,10 @@ const ExperienceModal = ({ isOpen, onClose, exp }) => {
 
 const ExperienceCard = ({ exp, side, isLatest, onInspect }) => {
   return (
-    <GlassCard
-      className="group relative p-6 md:p-8 shadow-lg border border-base-content/10 hover:border-primary/50 transition-all duration-500"
-    >
+    <div onClick={() => onInspect(exp)} className="cursor-pointer block">
+      <GlassCard
+        className="group relative p-4 md:p-8 shadow-lg border border-base-content/10 hover:border-primary/50 transition-all duration-500"
+      >
       <div className="flex flex-col gap-4 mb-6 items-start w-full min-w-0">
         <div className="flex flex-col gap-3 w-full min-w-0">
           {/* Top Row: System Tags */}
@@ -173,8 +174,8 @@ const ExperienceCard = ({ exp, side, isLatest, onInspect }) => {
                 className="w-8 h-8 object-contain bg-base-100 border-2 border-base-content shadow-[4px_4px_0_0_currentColor] shrink-0"
               />
             )}
-            <div className="inline-flex items-center px-3 py-1 bg-base-100 text-base-content border-2 border-base-content shadow-[4px_4px_0_0_currentColor] font-mono text-[10px] sm:text-xs uppercase tracking-widest transition-all flex-1 min-w-0 break-words whitespace-normal h-fit w-full">
-              {exp.company.toUpperCase().replace(/\s+/g, '_').replace(/_/g, '_\u200B')}
+            <div className="inline-flex items-center px-2 md:px-3 py-1 bg-base-100 text-base-content border-2 border-base-content shadow-[4px_4px_0_0_currentColor] font-mono text-[10px] sm:text-xs uppercase tracking-widest transition-all flex-1 min-w-0 break-words h-fit w-full">
+              <span className="truncate whitespace-normal break-all line-clamp-2 md:line-clamp-1">{exp.company.toUpperCase().replace(/\s+/g, '_')}</span>
             </div>
             {exp.companyWebsite && (
               <a
@@ -232,17 +233,17 @@ const ExperienceCard = ({ exp, side, isLatest, onInspect }) => {
 
       {/* Inspect Button */}
       <div className="flex justify-start pt-4 border-t border-base-content/10">
-          <button
-            onClick={() => onInspect(exp)}
-            className="group mt-6 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-base-100 border-2 border-primary text-primary font-mono text-xs font-bold uppercase tracking-[0.2em] transition-all duration-200 shadow-[4px_4px_0px_0px_currentColor] hover:shadow-none hover:translate-x-[4px] hover:translate-y-[4px]"
+          <div
+            className="group mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-base-100 border-2 border-primary text-primary font-mono text-xs font-bold uppercase tracking-[0.2em] transition-all duration-200 shadow-[4px_4px_0px_0px_currentColor] group-hover:shadow-none group-hover:translate-x-[4px] group-hover:translate-y-[4px]"
           >
             INSPECT_DETAILS
             <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
             </svg>
-          </button>
+          </div>
       </div>
     </GlassCard>
+    </div>
   )
 }
 

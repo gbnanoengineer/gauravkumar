@@ -1,51 +1,53 @@
 import { NextResponse } from 'next/server';
 
-// Public GitHub activity for the banner + "Recent Activity" section.
-// Cached via Next's fetch cache (revalidate below) so this stays well under
-// GitHub's unauthenticated 60 req/hour limit no matter how much site
-// traffic there is - every visitor within the window hits the cache, not
-// the GitHub API.
-const REVALIDATE_SECONDS = 1800; // 30 min
+// Public/Authenticated GitHub activity for the portfolio.
+// Cached for 15 minutes to stay well within GitHub limits.
+const REVALIDATE_SECONDS = 900;
 const USERNAME = process.env.GITHUB_USERNAME || 'gauravbhindwar';
 
 function githubHeaders() {
-  const headers = { Accept: 'application/vnd.github+json' };
-  if (process.env.GITHUB_TOKEN) {
-    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  const headers = { 
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'portfolio-github-client'
+  };
+  const token = process.env.GITHUB_TOKEN;
+  if (token) {
+    headers.Authorization = `token ${token}`;
   }
   return headers;
 }
 
 export async function GET() {
   try {
+    const reposEndpoint = process.env.GITHUB_TOKEN
+      ? 'https://api.github.com/user/repos?affiliation=owner&sort=pushed&direction=desc&per_page=30'
+      : `https://api.github.com/users/${USERNAME}/repos?sort=pushed&direction=desc&per_page=30`;
+
     const [eventsRes, reposRes] = await Promise.all([
       fetch(`https://api.github.com/users/${USERNAME}/events/public?per_page=30`, {
         headers: githubHeaders(),
         next: { revalidate: REVALIDATE_SECONDS },
       }),
-      fetch(`https://api.github.com/users/${USERNAME}/repos?sort=pushed&direction=desc&per_page=10`, {
+      fetch(reposEndpoint, {
         headers: githubHeaders(),
         next: { revalidate: REVALIDATE_SECONDS },
       }),
     ]);
 
-    if (!eventsRes.ok || !reposRes.ok) {
-      const status = !eventsRes.ok ? eventsRes.status : reposRes.status;
-      console.error('GitHub API error:', status);
+    if (!eventsRes.ok && !reposRes.ok) {
+      console.error('GitHub API error:', eventsRes.status, reposRes.status);
       return NextResponse.json({ commits: [], repos: [], error: true }, {
         headers: { 'Cache-Control': 's-maxage=300, stale-while-revalidate=600' },
       });
     }
 
-    const events = await eventsRes.json();
-    const repos = await reposRes.json();
+    const events = eventsRes.ok ? await eventsRes.json() : [];
+    const repos = reposRes.ok ? await reposRes.json() : [];
 
-    // GitHub's public events feed doesn't embed `payload.commits` for every
-    // account (varies by push size/settings) - it reliably gives `head`
-    // (the resulting SHA) though, so fetch each of those commits directly.
+    // Extract push commits directly
     const pushEvents = (Array.isArray(events) ? events : [])
       .filter((e) => e.type === 'PushEvent' && e.payload?.head)
-      .slice(0, 8);
+      .slice(0, 10);
 
     const commitDetails = await Promise.all(
       pushEvents.map((event) =>
@@ -76,12 +78,23 @@ export async function GET() {
       })
       .filter(Boolean);
 
+    // Filter and prioritize high-value non-fork repositories
+    const priorityNames = ['droidhost', 'turnstile', 'mentorlink', 'filetrans', 'campusconnect', 'mailman'];
+
     const workingOn = (Array.isArray(repos) ? repos : [])
-      .filter((r) => !r.fork && !r.archived)
-      .slice(0, 6)
+      .filter((r) => !r.fork && !r.archived && r.name !== 'gauravbhindwar' && r.name !== 'gauravkumar')
+      .sort((a, b) => {
+        const aPri = priorityNames.indexOf(a.name.toLowerCase());
+        const bPri = priorityNames.indexOf(b.name.toLowerCase());
+        if (aPri !== -1 && bPri === -1) return -1;
+        if (bPri !== -1 && aPri === -1) return 1;
+        if (aPri !== -1 && bPri !== -1) return aPri - bPri;
+        return new Date(b.pushed_at).getTime() - new Date(a.pushed_at).getTime();
+      })
+      .slice(0, 8)
       .map((r) => ({
         name: r.name,
-        description: r.description || '',
+        description: r.description || (r.name === 'droidhost' ? 'Turn your Android phone into an ARM64 Linux production server with Docker' : ''),
         url: r.html_url,
         language: r.language,
         stars: r.stargazers_count,
@@ -91,7 +104,7 @@ export async function GET() {
 
     return NextResponse.json(
       { commits, repos: workingOn, username: USERNAME, updatedAt: new Date().toISOString() },
-      { headers: { 'Cache-Control': 's-maxage=1800, stale-while-revalidate=3600' } }
+      { headers: { 'Cache-Control': 's-maxage=900, stale-while-revalidate=1800' } }
     );
   } catch (error) {
     console.error('Error fetching GitHub activity:', error);

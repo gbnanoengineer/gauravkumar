@@ -8,24 +8,20 @@ import {
   Trash2, 
   Search, 
   Filter, 
-  Eye,
-  Trophy,
-  Calendar,
-  Building,
-  Star,
-  Medal,
-  Award,
-  Save,
-  X,
-  Target,
-  Crown,
-  Gift,
-  Link,
-  Image,
-  Tag,
-  FileText,
-  Upload,
-  AlertCircle
+  Trophy, 
+  Calendar, 
+  Building, 
+  Star, 
+  Medal, 
+  Award, 
+  Save, 
+  X, 
+  Crown, 
+  Gift, 
+  Tag, 
+  Upload, 
+  AlertCircle,
+  ExternalLink
 } from 'lucide-react'
 import { useSession } from 'next-auth/react'
 
@@ -63,25 +59,21 @@ const AwardsAdmin = () => {
   const categories = ['Academic', 'Professional', 'Technical', 'Leadership', 'Innovation', 'Community Service', 'Competition', 'Recognition', 'Other']
   const levels = ['International', 'National', 'Regional', 'State', 'Local', 'Institutional']
 
-  // Filter awards
   const filteredAwards = awards.filter(award => {
     const matchesSearch = award.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          award.awardedBy?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          award.description?.toLowerCase().includes(searchTerm.toLowerCase())
-    
     const matchesCategory = categoryFilter === 'all' || award.category === categoryFilter
     const matchesLevel = levelFilter === 'all' || award.level === levelFilter
-    
     return matchesSearch && matchesCategory && matchesLevel
   })
 
-  // Fetch awards
   const fetchAwards = async () => {
     try {
       const response = await fetch('/api/awards')
       if (response.ok) {
         const data = await response.json()
-        setAwards(data)
+        setAwards(Array.isArray(data) ? data : (data.awards || []))
       }
     } catch (error) {
       console.error('Error fetching awards:', error)
@@ -94,7 +86,6 @@ const AwardsAdmin = () => {
     fetchAwards()
   }, [])
 
-  // Handle image upload to storage bucket
   const handleImageUpload = async (e) => {
     const file = e.target.files[0]
     if (!file) return
@@ -124,46 +115,6 @@ const AwardsAdmin = () => {
     }
   }
 
-  // Handle form submission
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    if (isSubmitting) return
-
-    setIsSubmitting(true)
-    setFormError('')
-
-    try {
-      const url = editingAward ? `/api/awards/${editingAward._id}` : '/api/awards'
-      const method = editingAward ? 'PUT' : 'POST'
-
-      const response = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          ...formData,
-          tags: formData.tags.filter(t => t.trim())
-        }),
-      })
-
-      if (response.ok) {
-        await fetchAwards()
-        setIsModalOpen(false)
-        resetForm()
-      } else {
-        const errorBody = await response.json().catch(() => ({}))
-        setFormError(errorBody.error || 'Failed to save award')
-      }
-    } catch (error) {
-      console.error('Error saving award:', error)
-      setFormError('Error saving award')
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  // Reset form
   const resetForm = () => {
     setFormData({
       title: '',
@@ -186,7 +137,6 @@ const AwardsAdmin = () => {
     setFormError('')
   }
 
-  // Handle edit
   const handleEdit = (award) => {
     setEditingAward(award)
     setFormData({
@@ -197,24 +147,58 @@ const AwardsAdmin = () => {
     setIsModalOpen(true)
   }
 
-  // Handle delete
-  const handleDelete = async (id) => {
-    if (confirm('Are you sure you want to delete this award?')) {
-      try {
-        const response = await fetch(`/api/awards/${id}`, {
-          method: 'DELETE',
-        })
-        
-        if (response.ok) {
-          await fetchAwards()
-        }
-      } catch (error) {
-        console.error('Error deleting award:', error)
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (isSubmitting) return
+
+    setIsSubmitting(true)
+    setFormError('')
+
+    try {
+      const url = editingAward 
+        ? `/api/awards/${editingAward._id}`
+        : '/api/awards'
+      
+      const method = editingAward ? 'PUT' : 'POST'
+      
+      const response = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      })
+
+      if (response.ok) {
+        await fetchAwards()
+        setIsModalOpen(false)
+        resetForm()
+      } else {
+        const data = await response.json()
+        setFormError(data.error || 'Failed to save award')
       }
+    } catch (error) {
+      console.error('Error saving award:', error)
+      setFormError('Error saving award')
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
-  // Handle array field changes
+  const handleDelete = async (id) => {
+    if (!confirm('Are you sure you want to delete this award?')) return
+
+    try {
+      const response = await fetch(`/api/awards/${id}`, {
+        method: 'DELETE',
+      })
+      
+      if (response.ok) {
+        await fetchAwards()
+      }
+    } catch (error) {
+      console.error('Error deleting award:', error)
+    }
+  }
+
   const handleArrayFieldChange = (field, index, value) => {
     const newArray = [...formData[field]]
     newArray[index] = value
@@ -230,678 +214,378 @@ const AwardsAdmin = () => {
     setFormData({ ...formData, [field]: newArray })
   }
 
-  // Get level color
-  const getLevelColor = (level) => {
-    const colors = {
-      'International': 'bg-red-100 text-red-700 border-base-content',
-      'National': 'bg-blue-100 text-blue-700 border-base-content',
-      'Regional': 'bg-green-100 text-green-700 border-base-content',
-      'State': 'bg-purple-100 text-purple-700 border-base-content',
-      'Local': 'bg-orange-100 text-orange-700 border-base-content',
-      'Institutional': 'bg-gray-100 text-gray-700 border-gray-200'
-    }
-    return colors[level] || colors['Institutional']
-  }
-
-  // Get category color
-  const getCategoryColor = (category) => {
-    const colors = {
-      'Academic': 'bg-blue-100 text-blue-700 border-base-content',
-      'Professional': 'bg-green-100 text-green-700 border-base-content',
-      'Technical': 'bg-purple-100 text-purple-700 border-base-content',
-      'Leadership': 'bg-orange-100 text-orange-700 border-base-content',
-      'Innovation': 'bg-pink-100 text-pink-700 border-base-content',
-      'Community Service': 'bg-teal-100 text-teal-700 border-base-content',
-      'Competition': 'bg-red-100 text-red-700 border-base-content',
-      'Recognition': 'bg-yellow-100 text-yellow-700 border-base-content',
-      'Other': 'bg-gray-100 text-gray-700 border-gray-200'
-    }
-    return colors[category] || colors['Other']
-  }
-
   if (loading) {
     return (
-      <div className="p-8">
-        <div className="animate-pulse space-y-6">
-          <div className="h-8 bg-base-300  w-1/3"></div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[...Array(6)].map((_, i) => (
-              <div key={i} className="bg-base-300 rounded-none h-64"></div>
-            ))}
-          </div>
-        </div>
+      <div className="flex items-center justify-center py-24">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-none animate-spin"></div>
       </div>
     )
   }
 
   return (
-    <div className="p-8 bg-base-200 min-h-screen">
-      {/* Header */}
-      <motion.div 
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-primary border-4 border-base-content p-8 mb-8 text-base-100 shadow-[8px_8px_0_0_currentColor]"
-      >
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <h1 className="text-4xl font-bold mb-2 flex items-center gap-3">
-              <Award className="w-10 h-10" />
-              Awards Management
-            </h1>
-            <p className="text-primary-content/80 text-lg">Manage and showcase your recognitions and honors</p>
+    <div className="space-y-4 sm:space-y-6 font-sans text-base-content">
+      {/* Header Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-5 bg-base-100 border-2 border-base-content shadow-[3px_3px_0_0_currentColor]">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="text-primary font-mono text-xs font-black tracking-widest uppercase">[HONORS]</span>
+            <span className="text-base-content/40 font-mono text-xs">//</span>
+            <span className="text-base-content/60 font-mono text-xs uppercase">DISTINCTIONS</span>
           </div>
-          <button
-            
-            
-            onClick={() => {
-              resetForm()
-              setIsModalOpen(true)
-            }}
-            className="bg-base-100 text-base-content border-2 border-base-content px-6 py-3 font-mono font-bold uppercase tracking-widest flex items-center gap-2 shadow-[4px_4px_0_0_currentColor] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all duration-200"
-          >
-            <Plus className="w-5 h-5" />
-            Add Award
-          </button>
+          <h1 className="text-xl sm:text-2xl font-mono font-black uppercase tracking-wider text-base-content mt-0.5">
+            AWARDS_MANAGER
+          </h1>
         </div>
-      </motion.div>
+        
+        <button
+          onClick={() => {
+            resetForm()
+            setIsModalOpen(true)
+          }}
+          className="bg-primary text-primary-content border-2 border-base-content px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-[2px_2px_0_0_currentColor] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:brightness-110 transition-all shrink-0 self-stretch sm:self-auto"
+        >
+          <Plus className="w-4 h-4" />
+          <span>ADD_AWARD</span>
+        </button>
+      </div>
+
+      {/* 2x2 on Mobile, 4-col on Desktop Metric Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        {[
+          { label: 'Total Awards', value: awards.length, icon: Trophy, color: 'text-primary' },
+          { label: 'Featured', value: awards.filter(a => a.isFeatured).length, icon: Star, color: 'text-yellow-400' },
+          { label: 'National/Intl', value: awards.filter(a => a.level === 'National' || a.level === 'International').length, icon: Crown, color: 'text-amber-400' },
+          { label: 'Active Filter', value: filteredAwards.length, icon: Filter, color: 'text-blue-400' },
+        ].map((stat) => {
+          const Icon = stat.icon
+          return (
+            <div 
+              key={stat.label}
+              className="p-3 sm:p-4 bg-base-100 border-2 border-base-content shadow-[2px_2px_0_0_currentColor] flex flex-col justify-between"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-mono font-bold uppercase text-base-content/60 truncate">
+                  {stat.label}
+                </span>
+                <Icon className={`w-4 h-4 ${stat.color} shrink-0`} />
+              </div>
+              <div className="text-2xl sm:text-3xl font-mono font-black text-base-content">
+                {String(stat.value).padStart(2, '0')}
+              </div>
+            </div>
+          )
+        })}
+      </div>
 
       {/* Search and Filter Controls */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="bg-base-100 border-4 border-base-content shadow-[8px_8px_0_0_currentColor] p-6 mb-8"
-      >
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-base-content/40 w-5 h-5" />
-            <input
-              type="text"
-              placeholder="Search awards..."
-              className="w-full pl-10 pr-4 py-3 border-2 border-base-content focus:outline-none focus:ring-0 focus:border-primary font-mono transition-all duration-300 text-base-content bg-base-100"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div className="flex gap-4">
-            <div className="relative">
-              <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-base-content/40 w-5 h-5" />
-              <select
-                className="pl-10 pr-8 py-3 border border-gray-200 rounded-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-300 bg-white text-gray-900"
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-              >
-                <option value="all">All Categories</option>
-                {categories.map(category => (
-                  <option key={category} value={category}>{category}</option>
-                ))}
-              </select>
-            </div>
-            <div className="relative">
-              <Crown className="absolute left-3 top-1/2 transform -translate-y-1/2 text-base-content/40 w-5 h-5" />
-              <select
-                className="pl-10 pr-8 py-3 border border-gray-200 rounded-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-300 bg-white text-gray-900"
-                value={levelFilter}
-                onChange={(e) => setLevelFilter(e.target.value)}
-              >
-                <option value="all">All Levels</option>
-                {levels.map(level => (
-                  <option key={level} value={level}>{level}</option>
-                ))}
-              </select>
-            </div>
-          </div>
+      <div className="bg-base-100 p-3 sm:p-4 border-2 border-base-content shadow-[2px_2px_0_0_currentColor] flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-base-content/40 w-4 h-4" />
+          <input
+            type="text"
+            placeholder="Search awards, organization..."
+            className="w-full pl-9 pr-3 py-2 bg-base-200/50 border border-base-content/50 font-mono text-xs text-base-content placeholder-base-content/40 focus:outline-none focus:border-primary transition-all"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
-      </motion.div>
+        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <select
+            className="flex-1 sm:flex-initial px-3 py-2 bg-base-100 border border-base-content/50 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all cursor-pointer"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+          >
+            <option value="all" className="bg-[#0b1326] text-[#dae2fd]">ALL_CATEGORIES</option>
+            {categories.map(category => (
+              <option key={category} value={category} className="bg-[#0b1326] text-[#dae2fd]">{category.toUpperCase()}</option>
+            ))}
+          </select>
+          <select
+            className="flex-1 sm:flex-initial px-3 py-2 bg-base-100 border border-base-content/50 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all cursor-pointer"
+            value={levelFilter}
+            onChange={(e) => setLevelFilter(e.target.value)}
+          >
+            <option value="all" className="bg-[#0b1326] text-[#dae2fd]">ALL_LEVELS</option>
+            {levels.map(level => (
+              <option key={level} value={level} className="bg-[#0b1326] text-[#dae2fd]">{level.toUpperCase()}</option>
+            ))}
+          </select>
+        </div>
+      </div>
 
-      {/* Stats Cards */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8"
-      >
-        <div className="bg-base-100 border-4 border-base-content p-6 shadow-[4px_4px_0_0_currentColor]">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-blue-600 dark:text-blue-400 text-sm font-medium">Total Awards</p>
-              <p className="text-2xl font-bold text-base-content">{awards.length}</p>
-            </div>
-            <div className="bg-blue-500 p-3 ">
-              <Award className="w-6 h-6 text-white" />
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-base-100 border-4 border-base-content p-6 shadow-[4px_4px_0_0_currentColor]">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-green-600 dark:text-green-400 text-sm font-medium">Featured</p>
-              <p className="text-2xl font-bold text-base-content">
-                {awards.filter(a => a.isFeatured).length}
-              </p>
-            </div>
-            <div className="bg-green-500 p-3 ">
-              <Star className="w-6 h-6 text-white" />
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-base-100 border-4 border-base-content p-6 shadow-[4px_4px_0_0_currentColor]">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-primary text-sm font-medium">International</p>
-              <p className="text-2xl font-bold text-base-content">
-                {awards.filter(a => a.level === 'International').length}
-              </p>
-            </div>
-            <div className="bg-primary p-3 ">
-              <Crown className="w-6 h-6 text-primary-content" />
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-base-100 rounded-none p-6 border border-base-content">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-secondary text-sm font-medium">Filtered Results</p>
-              <p className="text-2xl font-bold text-base-content">{filteredAwards.length}</p>
-            </div>
-            <div className="bg-secondary p-3 ">
-              <Eye className="w-6 h-6 text-secondary-content" />
-            </div>
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Awards Grid */}
-      <motion.div 
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.3 }}
-      >
+      {/* Awards List */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         {filteredAwards.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredAwards.map((award, index) => (
-              <motion.div
-                key={award._id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
-                whileHover={{ y: -2 }}
-                className="bg-base-100 border-4 border-base-content shadow-[8px_8px_0_0_currentColor] overflow-hidden hover:shadow-[4px_4px_0_0_currentColor] transition-all duration-300"
-              >
-                {/* Award Header */}
-                <div className="bg-primary border-b-4 border-base-content p-4 text-primary-content">
-                  <div className="flex items-center justify-between mb-2">
-                    <Trophy className="w-6 h-6" />
-                    {award.isFeatured && (
-                      <div className="border-2 border-base-content bg-base-200 text-base-content font-mono font-bold uppercase tracking-widest px-2 py-1 rounded-none text-xs font-medium flex items-center gap-1">
-                        <Star className="w-3 h-3" />
-                        Featured
-                      </div>
-                    )}
-                  </div>
-                  <span className={`px-2 py-1 text-xs rounded-none border-2 border-base-content bg-base-200 text-base-content font-mono font-bold uppercase tracking-widest`}>
-                    {award.level}
-                  </span>
-                </div>
-
-                <div className="p-6">
-                  {/* Award Image */}
-                  {award.image && (
-                    <div className="w-full h-32 mb-4 border-2 border-base-content overflow-hidden">
-                      <img
-                        src={award.image}
-                        alt={award.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  )}
-                  
-                  <h3 className="text-lg font-bold text-base-content mb-2 line-clamp-2">
-                    {award.title}
-                  </h3>
-
-                  {award.position && (
-                    <div className="flex items-center gap-2 mb-3">
-                      <Medal className="w-4 h-4 text-warning" />
-                      <span className="text-warning font-semibold text-sm">{award.position}</span>
-                    </div>
-                  )}
-                  
-                  <div className="flex items-center justify-between mb-3">
-                    <span className={`px-3 py-1 text-sm rounded-none border ${getCategoryColor(award.category)}`}>
-                      {award.category}
-                    </span>
-                    <div className="flex items-center gap-1 text-xs text-base-content/60">
-                      <Calendar className="w-3 h-3" />
-                      {new Date(award.date).toLocaleDateString()}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 text-base-content/70 mb-3">
-                    <Building className="w-4 h-4" />
-                    <span className="text-sm font-medium">{award.awardedBy}</span>
-                  </div>
-                  
-                  <p className="text-base-content/70 text-sm mb-3 line-clamp-3">
-                    {award.description}
-                  </p>
-
-                  {award.prizeValue && (
-                    <div className="bg-base-100 text-success px-3 py-1  text-sm font-medium mb-3 flex items-center gap-2">
-                      <Gift className="w-4 h-4" />
-                      {award.prizeValue}
-                    </div>
-                  )}
-                  
-                  {award.tags && award.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mb-4">
-                      {award.tags.slice(0, 3).map((tag, idx) => (
-                        <span key={idx} className="bg-base-200 text-base-content/60 px-2 py-1  text-xs">
-                          {tag}
-                        </span>
-                      ))}
-                      {award.tags.length > 3 && (
-                        <span className="bg-base-200 text-base-content/60 px-2 py-1  text-xs">
-                          +{award.tags.length - 3}
+          filteredAwards.map((award) => (
+            <div
+              key={award._id}
+              className="bg-base-100 border-2 border-base-content shadow-[3px_3px_0_0_currentColor] hover:border-primary/80 transition-all p-3.5 sm:p-5 flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                      <h2 className="font-mono text-sm font-bold text-base-content uppercase truncate">
+                        {award.title}
+                      </h2>
+                      {award.isFeatured && (
+                        <span className="px-1.5 py-0.5 bg-yellow-500/10 border border-yellow-500/40 text-yellow-400 font-mono text-[9px] uppercase flex items-center gap-0.5">
+                          <Star className="w-2.5 h-2.5 fill-current" />
+                          FEATURED
                         </span>
                       )}
                     </div>
-                  )}
-                  
-                  <div className="flex items-center space-x-2 pt-3 border-t border-base-content">
+                    <p className="text-xs font-mono text-primary font-bold truncate">
+                      {award.awardedBy}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
-                      
-                      
                       onClick={() => handleEdit(award)}
-                      className="flex-1 bg-base-100 text-base-content border-2 border-base-content px-4 py-2 font-mono font-bold uppercase text-xs tracking-widest flex items-center justify-center gap-2 shadow-[2px_2px_0_0_currentColor] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
+                      className="p-1.5 bg-base-200 border border-base-content/40 hover:bg-primary hover:text-base-100 transition-colors"
                     >
-                      <Edit className="w-4 h-4" />
-                      Edit
+                      <Edit className="w-3 h-3" />
                     </button>
                     <button
-                      
-                      
                       onClick={() => handleDelete(award._id)}
-                      className="bg-error text-base-100 border-2 border-base-content p-2 shadow-[2px_2px_0_0_currentColor] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
+                      className="p-1.5 bg-error/10 border border-error/40 text-error hover:bg-error hover:text-base-100 transition-colors"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3 h-3" />
                     </button>
                   </div>
                 </div>
-              </motion.div>
-            ))}
-          </div>
-        ) : (
-          <div className="bg-base-100 border-4 border-base-content shadow-[8px_8px_0_0_currentColor] p-12 text-center">
-            <Award className="w-16 h-16 text-base-content/20 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-base-content mb-2">No awards found</h3>
-            <p className="text-base-content/60 mb-6">
-              {searchTerm || categoryFilter !== 'all' || levelFilter !== 'all'
-                ? 'No awards match your current filters. Try adjusting your search.'
-                : "Start adding your awards and recognitions to showcase your achievements!"
-              }
-            </p>
-            {(searchTerm || categoryFilter !== 'all' || levelFilter !== 'all') && (
-              <button
-                
-                
-                onClick={() => {
-                  setSearchTerm('')
-                  setCategoryFilter('all')
-                  setLevelFilter('all')
-                }}
-                className="bg-primary text-base-100 border-2 border-base-content px-6 py-2 font-mono font-bold uppercase tracking-widest shadow-[4px_4px_0_0_currentColor] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all"
-              >
-                Clear Filters
-              </button>
-            )}
-          </div>
-        )}
-      </motion.div>
 
-      {/* Modal */}
-      <AnimatePresence>
-        {isModalOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-base-100 flex items-center justify-center p-4 z-50"
-            onClick={(e) => e.target === e.currentTarget && setIsModalOpen(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              transition={{ type: "spring", damping: 20, stiffness: 300 }}
-              className="bg-base-100 border-4 border-base-content shadow-[12px_12px_0_0_currentColor] w-full max-w-4xl max-h-[90vh] flex flex-col"
-            >
-              {/* Modal Header */}
-              <div className="bg-primary p-6 text-base-100 border-b-4 border-base-content">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-bold flex items-center gap-3">
-                    <Award className="w-8 h-8" />
-                    {editingAward ? 'Edit Award' : 'Add New Award'}
-                  </h2>
-                  <button
-                    
-                    
-                    onClick={() => setIsModalOpen(false)}
-                    className="bg-base-100 text-base-content border-2 border-base-content p-2 shadow-[2px_2px_0_0_currentColor] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all"
-                  >
-                    <X className="w-6 h-6" />
-                  </button>
+                <div className="flex items-center gap-1.5 mb-2 flex-wrap">
+                  <span className="px-2 py-0.5 bg-base-200 border border-base-content/30 text-[10px] font-mono text-base-content/80 uppercase">
+                    {award.category}
+                  </span>
+                  <span className="px-2 py-0.5 bg-primary/10 border border-primary/30 text-[10px] font-mono text-primary uppercase">
+                    {award.level}
+                  </span>
+                  {award.position && (
+                    <span className="text-[10px] font-mono text-base-content/70">
+                      • {award.position}
+                    </span>
+                  )}
                 </div>
+
+                {award.description && (
+                  <p className="text-xs text-base-content/80 line-clamp-2 mb-2 font-sans">
+                    {award.description}
+                  </p>
+                )}
+
+                {award.prizeValue && (
+                  <div className="text-[10px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 mb-2 inline-block">
+                    PRIZE: {award.prizeValue}
+                  </div>
+                )}
               </div>
 
-              {/* Modal Body */}
-              <div className="flex flex-col h-[calc(90vh-120px)]">
-                <form onSubmit={handleSubmit} className="flex flex-col h-full">
-                  <div className="flex-1 p-6 overflow-y-auto min-h-0">
-                    <div className="space-y-6">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {/* Title */}
-                        <div>
-                          <label className="block text-sm font-semibold text-base-content/80 mb-2">
-                            Title *
-                          </label>
-                          <input
-                            type="text"
-                            className="w-full px-4 py-3 border-2 border-base-content focus:outline-none focus:ring-0 focus:border-primary font-mono transition-all duration-300 text-base-content bg-base-100"
-                            value={formData.title}
-                            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                            required
-                            placeholder="Enter award title"
-                          />
-                        </div>
+              {award.link && (
+                <div className="pt-2 border-t border-base-content/20 mt-2">
+                  <a
+                    href={award.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-secondary hover:underline uppercase"
+                  >
+                    <span>VIEW_RECORD</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              )}
+            </div>
+          ))
+        ) : (
+          <div className="col-span-full py-12 text-center text-base-content/40 bg-base-100 border border-dashed border-base-content/30">
+            <Trophy className="w-8 h-8 mx-auto mb-2 opacity-30" />
+            <p className="font-mono text-xs uppercase">NO_AWARDS_FOUND</p>
+          </div>
+        )}
+      </div>
 
-                        {/* Awarded By */}
-                        <div>
-                          <label className="block text-sm font-semibold text-base-content/80 mb-2">
-                            Awarded By *
-                          </label>
-                          <input
-                            type="text"
-                            className="w-full px-4 py-3 border-2 border-base-content focus:outline-none focus:ring-0 focus:border-primary font-mono transition-all duration-300 text-base-content bg-base-100"
-                            value={formData.awardedBy}
-                            onChange={(e) => setFormData({ ...formData, awardedBy: e.target.value })}
-                            required
-                            placeholder="Enter awarding organization"
-                          />
-                        </div>
+      {/* Add / Edit Modal */}
+      <AnimatePresence>
+        {isModalOpen && (
+          <div className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center z-50 p-2 sm:p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              className="bg-base-100 border-2 border-base-content w-full max-w-xl max-h-[92vh] sm:max-h-[88vh] shadow-[8px_8px_0_0_currentColor] flex flex-col overflow-hidden"
+            >
+              <div className="bg-base-200 px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between border-b-2 border-base-content shrink-0">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 bg-primary/20 border border-primary flex items-center justify-center text-primary">
+                    <Trophy className="w-3.5 h-3.5" />
+                  </div>
+                  <h3 className="font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-base-content">
+                    {editingAward ? 'EDIT_AWARD_RECORD' : 'CREATE_AWARD_RECORD'}
+                  </h3>
+                </div>
+                <button onClick={() => setIsModalOpen(false)} className="p-1.5 border border-base-content/40 bg-base-100 hover:bg-base-content hover:text-base-100 transition-colors">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
 
-                        {/* Category */}
-                        <div>
-                          <label className="block text-sm font-semibold text-base-content/80 mb-2">
-                            Category *
-                          </label>
-                          <select
-                            className="w-full px-4 py-3 border border-gray-200 rounded-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-300 bg-white text-gray-900"
-                            value={formData.category}
-                            onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                            required
-                          >
-                            {categories.map(category => (
-                              <option key={category} value={category}>{category}</option>
-                            ))}
-                          </select>
-                        </div>
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+                <form id="awardForm" onSubmit={handleSubmit} className="space-y-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-mono font-bold text-base-content/80 uppercase">TITLE *</label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 bg-base-200/50 border border-base-content/60 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all"
+                      value={formData.title}
+                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                      required
+                      placeholder="e.g. Best Innovation Award"
+                    />
+                  </div>
 
-                        {/* Level */}
-                        <div>
-                          <label className="block text-sm font-semibold text-base-content/80 mb-2">
-                            Level
-                          </label>
-                          <select
-                            className="w-full px-4 py-3 border border-gray-200 rounded-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-300 bg-white text-gray-900"
-                            value={formData.level}
-                            onChange={(e) => setFormData({ ...formData, level: e.target.value })}
-                          >
-                            {levels.map(level => (
-                              <option key={level} value={level}>{level}</option>
-                            ))}
-                          </select>
-                        </div>
-
-                        {/* Date */}
-                        <div>
-                          <label className="block text-sm font-semibold text-base-content/80 mb-2">
-                            Date *
-                          </label>
-                          <input
-                            type="date"
-                            className="w-full px-4 py-3 border-2 border-base-content focus:outline-none focus:ring-0 focus:border-primary font-mono transition-all duration-300 text-base-content bg-base-100"
-                            value={formData.date}
-                            onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                            required
-                          />
-                        </div>
-
-                        {/* Position */}
-                        <div>
-                          <label className="flex items-center gap-2 text-sm font-semibold text-base-content/80 mb-2">
-                            <Medal className="w-4 h-4" />
-                            Position/Rank
-                          </label>
-                          <input
-                            type="text"
-                            className="w-full px-4 py-3 border-2 border-base-content focus:outline-none focus:ring-0 focus:border-primary font-mono transition-all duration-300 text-base-content bg-base-100"
-                            value={formData.position}
-                            onChange={(e) => setFormData({ ...formData, position: e.target.value })}
-                            placeholder="e.g., 1st Place, Winner, Finalist"
-                          />
-                        </div>
-
-                        {/* Prize Value */}
-                        <div>
-                          <label className="flex items-center gap-2 text-sm font-semibold text-base-content/80 mb-2">
-                            <Gift className="w-4 h-4" />
-                            Prize Value
-                          </label>
-                          <input
-                            type="text"
-                            className="w-full px-4 py-3 border-2 border-base-content focus:outline-none focus:ring-0 focus:border-primary font-mono transition-all duration-300 text-base-content bg-base-100"
-                            value={formData.prizeValue}
-                            onChange={(e) => setFormData({ ...formData, prizeValue: e.target.value })}
-                            placeholder="e.g., $1000, Gold Medal, Scholarship"
-                          />
-                        </div>
-
-                        {/* Image */}
-                        <div>
-                          <label className="flex items-center gap-2 text-sm font-semibold text-base-content/80 mb-2">
-                            <Image className="w-4 h-4" />
-                            Image
-                          </label>
-                          <div className="flex gap-2">
-                            <input
-                              type="url"
-                              className="flex-1 px-4 py-3 border-2 border-base-content focus:outline-none focus:ring-0 focus:border-primary font-mono transition-all duration-300 text-base-content bg-base-100"
-                              value={formData.image}
-                              onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                              placeholder="https://example.com/award-image.jpg"
-                            />
-                            <label className="cursor-pointer px-4 py-3 bg-base-200 border-2 border-base-content hover:bg-base-300 text-base-content/80 font-medium transition-colors flex items-center gap-2 shrink-0">
-                              <Upload className="w-5 h-5" />
-                              <span className="hidden sm:inline">{uploadingImage ? 'Uploading...' : 'Upload'}</span>
-                              <input
-                                type="file"
-                                className="hidden"
-                                accept="image/*"
-                                disabled={uploadingImage}
-                                onChange={handleImageUpload}
-                              />
-                            </label>
-                          </div>
-                        </div>
-
-                        {/* Certificate URL */}
-                        <div>
-                          <label className="flex items-center gap-2 text-sm font-semibold text-base-content/80 mb-2">
-                            <FileText className="w-4 h-4" />
-                            Certificate URL
-                          </label>
-                          <input
-                            type="url"
-                            className="w-full px-4 py-3 border-2 border-base-content focus:outline-none focus:ring-0 focus:border-primary font-mono transition-all duration-300 text-base-content bg-base-100"
-                            value={formData.certificateUrl}
-                            onChange={(e) => setFormData({ ...formData, certificateUrl: e.target.value })}
-                            placeholder="https://example.com/certificate.pdf"
-                          />
-                        </div>
-
-                        {/* Link */}
-                        <div>
-                          <label className="flex items-center gap-2 text-sm font-semibold text-base-content/80 mb-2">
-                            <Link className="w-4 h-4" />
-                            Link
-                          </label>
-                          <input
-                            type="url"
-                            className="w-full px-4 py-3 border-2 border-base-content focus:outline-none focus:ring-0 focus:border-primary font-mono transition-all duration-300 text-base-content bg-base-100"
-                            value={formData.link}
-                            onChange={(e) => setFormData({ ...formData, link: e.target.value })}
-                            placeholder="https://example.com/award-details"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Description */}
-                      <div>
-                        <label className="block text-sm font-semibold text-base-content/80 mb-2">
-                          Description *
-                        </label>
-                        <textarea
-                          className="w-full px-4 py-3 border-2 border-base-content focus:outline-none focus:ring-0 focus:border-primary font-mono transition-all duration-300 h-24 resize-none text-base-content bg-base-100"
-                          value={formData.description}
-                          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                          required
-                          placeholder="Describe your award..."
-                        />
-                      </div>
-
-                      {/* Criteria */}
-                      <div>
-                        <label className="block text-sm font-semibold text-base-content/80 mb-2">
-                          Criteria
-                        </label>
-                        <textarea
-                          className="w-full px-4 py-3 border-2 border-base-content focus:outline-none focus:ring-0 focus:border-primary font-mono transition-all duration-300 h-20 resize-none text-base-content bg-base-100"
-                          value={formData.criteria}
-                          onChange={(e) => setFormData({ ...formData, criteria: e.target.value })}
-                          placeholder="What were the criteria or requirements for this award?"
-                        />
-                      </div>
-
-                      {/* Tags */}
-                      <div>
-                        <label className="flex items-center gap-2 text-sm font-semibold text-base-content/80 mb-2">
-                          <Tag className="w-4 h-4" />
-                          Tags
-                        </label>
-                        <div className="space-y-2">
-                          {formData.tags.map((tag, index) => (
-                            <div key={index} className="flex gap-2">
-                              <input
-                                type="text"
-                                className="flex-1 px-4 py-3 border-2 border-base-content focus:outline-none focus:ring-0 focus:border-primary font-mono transition-all duration-300 text-base-content bg-base-100"
-                                value={tag}
-                                onChange={(e) => handleArrayFieldChange('tags', index, e.target.value)}
-                                placeholder="Enter tag"
-                              />
-                              <button
-                                
-                                
-                                type="button"
-                                onClick={() => removeArrayField('tags', index)}
-                                className="bg-base-100 text-error hover:bg-base-100 p-3 rounded-none transition-colors"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
-                          ))}
-                          <button
-                            
-                            
-                            type="button"
-                            onClick={() => addArrayField('tags')}
-                            className="bg-base-100 text-primary hover:bg-base-100 px-4 py-3 rounded-none transition-colors font-medium flex items-center gap-2"
-                          >
-                            <Plus className="w-4 h-4" />
-                            Add Tag
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {/* Order */}
-                        <div>
-                          <label className="block text-sm font-semibold text-base-content/80 mb-2">
-                            Display Order
-                          </label>
-                          <input
-                            type="number"
-                            className="w-full px-4 py-3 border-2 border-base-content focus:outline-none focus:ring-0 focus:border-primary font-mono transition-all duration-300 text-base-content bg-base-100"
-                            value={formData.order}
-                            onChange={(e) => setFormData({ ...formData, order: parseInt(e.target.value) || 0 })}
-                            placeholder="0"
-                          />
-                        </div>
-
-                        {/* Featured */}
-                        <div className="flex items-center">
-                          <label className="flex items-center gap-3 cursor-pointer bg-base-200 px-4 py-3 rounded-none hover:bg-base-300 transition-colors">
-                            <input
-                              type="checkbox"
-                              className="w-5 h-5 text-primary border-base-300 rounded focus:ring-primary"
-                              checked={formData.isFeatured}
-                              onChange={(e) => setFormData({ ...formData, isFeatured: e.target.checked })}
-                            />
-                            <span className="text-sm font-semibold text-base-content/80 flex items-center gap-2">
-                              <Star className="w-4 h-4" />
-                              Featured Award
-                            </span>
-                          </label>
-                        </div>
-                      </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-mono font-bold text-base-content/80 uppercase">AWARDED_BY *</label>
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2 bg-base-200/50 border border-base-content/60 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all"
+                        value={formData.awardedBy}
+                        onChange={(e) => setFormData({ ...formData, awardedBy: e.target.value })}
+                        required
+                        placeholder="e.g. Ministry of Electronics & IT"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-mono font-bold text-base-content/80 uppercase">DATE *</label>
+                      <input
+                        type="date"
+                        className="w-full px-3 py-2 bg-base-200/50 border border-base-content/60 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all"
+                        value={formData.date}
+                        onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                        required
+                      />
                     </div>
                   </div>
 
-                  {/* Form Actions - Fixed at bottom */}
-                  <div className="shrink-0 border-t border-base-300 p-6 bg-base-100 rounded-b-3xl">
-                    <div className="flex items-center justify-between gap-4">
-                      {formError ? (
-                        <p className="text-error text-sm font-medium flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" />{formError}</p>
-                      ) : <span />}
-                      <div className="flex items-center gap-4 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsModalOpen(false)
-                            resetForm()
-                          }}
-                          className="bg-base-100 text-base-content border-2 border-base-content px-6 py-3 font-mono font-bold uppercase tracking-widest shadow-[4px_4px_0_0_currentColor] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all duration-200"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          disabled={isSubmitting}
-                          className="bg-primary text-base-100 border-2 border-base-content px-8 py-3 font-mono font-bold uppercase tracking-widest shadow-[4px_4px_0_0_currentColor] hover:translate-x-1 hover:translate-y-1 hover:shadow-none transition-all duration-200 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          <Save className="w-4 h-4" />
-                          {isSubmitting ? 'Saving...' : `${editingAward ? 'Update' : 'Create'} Award`}
-                        </button>
-                      </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-mono font-bold text-base-content/80 uppercase">CATEGORY</label>
+                      <select
+                        className="w-full px-3 py-2 bg-base-100 border border-base-content/60 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all cursor-pointer"
+                        value={formData.category}
+                        onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                      >
+                        {categories.map(category => (
+                          <option key={category} value={category} className="bg-[#0b1326] text-[#dae2fd]">{category}</option>
+                        ))}
+                      </select>
                     </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-mono font-bold text-base-content/80 uppercase">LEVEL</label>
+                      <select
+                        className="w-full px-3 py-2 bg-base-100 border border-base-content/60 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all cursor-pointer"
+                        value={formData.level}
+                        onChange={(e) => setFormData({ ...formData, level: e.target.value })}
+                      >
+                        {levels.map(level => (
+                          <option key={level} value={level} className="bg-[#0b1326] text-[#dae2fd]">{level}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-mono font-bold text-base-content/80 uppercase">POSITION / RANK</label>
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2 bg-base-200/50 border border-base-content/60 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all"
+                        value={formData.position}
+                        onChange={(e) => setFormData({ ...formData, position: e.target.value })}
+                        placeholder="e.g. 1st Place / Winner"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-mono font-bold text-base-content/80 uppercase">PRIZE_VALUE</label>
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2 bg-base-200/50 border border-base-content/60 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all"
+                        value={formData.prizeValue}
+                        onChange={(e) => setFormData({ ...formData, prizeValue: e.target.value })}
+                        placeholder="e.g. Gold Medal / Cash Prize"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-mono font-bold text-base-content/80 uppercase">DESCRIPTION</label>
+                    <textarea
+                      className="w-full px-3 py-2 bg-base-200/50 border border-base-content/60 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all resize-y"
+                      value={formData.description}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      rows={2}
+                      placeholder="Details of the honor..."
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-mono font-bold text-base-content/80 uppercase">REFERENCE_LINK</label>
+                    <input
+                      type="url"
+                      className="w-full px-3 py-2 bg-base-200/50 border border-base-content/60 font-mono text-xs text-base-content focus:outline-none focus:border-primary transition-all"
+                      value={formData.link}
+                      onChange={(e) => setFormData({ ...formData, link: e.target.value })}
+                      placeholder="https://..."
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <input
+                      type="checkbox"
+                      id="isAwardFeatured"
+                      className="w-3.5 h-3.5 accent-primary cursor-pointer"
+                      checked={formData.isFeatured}
+                      onChange={(e) => setFormData({ ...formData, isFeatured: e.target.checked })}
+                    />
+                    <label htmlFor="isAwardFeatured" className="text-xs font-mono font-bold text-base-content/80 uppercase cursor-pointer flex items-center gap-1.5">
+                      <Star className="w-3 h-3 text-yellow-400" />
+                      FEATURED_AWARD
+                    </label>
                   </div>
                 </form>
               </div>
+
+              <div className="p-3 sm:p-4 border-t-2 border-base-content bg-base-200 shrink-0 flex items-center justify-between gap-3">
+                {formError ? (
+                  <p className="text-error text-xs font-mono font-bold flex items-center gap-1 truncate">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />{formError}
+                  </p>
+                ) : <span />}
+                <div className="flex gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsModalOpen(false)
+                      resetForm()
+                    }}
+                    className="px-4 py-2 border border-base-content/40 font-mono text-xs font-bold uppercase hover:bg-base-300 transition-colors"
+                  >
+                    CANCEL
+                  </button>
+                  <button
+                    type="submit"
+                    form="awardForm"
+                    disabled={isSubmitting}
+                    className="bg-primary text-primary-content border-2 border-base-content px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-[2px_2px_0_0_currentColor] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:brightness-110 transition-all disabled:opacity-50"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>{isSubmitting ? 'SAVING...' : 'SAVE_AWARD'}</span>
+                  </button>
+                </div>
+              </div>
             </motion.div>
-          </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </div>

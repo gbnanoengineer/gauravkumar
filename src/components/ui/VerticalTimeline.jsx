@@ -44,7 +44,7 @@ export default function VerticalTimeline({
   return (
     <div className={`relative ${className} py-10`}>
       {/* Mobile-only straight background line */}
-      <div className="md:hidden absolute left-[2.4rem] top-10 bottom-0 w-px bg-primary/20" />
+      <div className="md:hidden absolute left-[1.5rem] top-10 bottom-0 w-px bg-primary/20" />
 
       <div className="relative z-10 w-full flex flex-col">
         {items.map((item, index) => {
@@ -57,7 +57,7 @@ export default function VerticalTimeline({
               
               {/* Timeline Node Stop (Desktop: Attached to inner edge, Mobile: Left aligned) */}
               <div className={`absolute top-[2.5rem] w-4 h-4 bg-base-100 border-2 border-primary rotate-45 z-20 transition-all duration-500 group-hover:scale-150 group-hover:bg-primary shadow-[0_0_10px_rgba(255,175,211,0.5)] 
-                -translate-x-1/2 left-[2.4rem]
+                -translate-x-1/2 left-[1.5rem]
                 ${isEven ? 'md:left-[45%]' : 'md:left-[55%]'}`} 
               />
 
@@ -74,7 +74,7 @@ export default function VerticalTimeline({
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-100px' }}
                 transition={{ duration: 0.6, delay: 0.1 }}
-                className={`w-full pl-16 md:pl-0 md:w-[45%] text-left ${
+                className={`w-full pl-12 md:pl-0 md:w-[45%] text-left ${
                   isEven 
                     ? 'md:pr-8' 
                     : 'md:pl-8 md:ml-auto'

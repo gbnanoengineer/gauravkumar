@@ -1,22 +1,11 @@
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import "@fontsource/inter";
+import "@fontsource/plus-jakarta-sans";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import AuthProvider from "@/components/AuthProvider";
 import CustomCursor from "@/components/CustomCursor";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import FlashBanner from "@/components/FlashBanner";
-
-const inter = Inter({
-  subsets: ["latin"],
-  display: 'swap',
-  variable: '--font-inter'
-});
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  display: 'swap',
-  variable: '--font-jakarta'
-});
 
 const SITE_URL = "https://gauravbhindwar.dev";
 const SITE_TITLE = "Gaurav Kumar - Software Architect & AI Engineer";
@@ -144,7 +133,7 @@ export default function RootLayout({ children }) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
       </head>
-      <body className={`${inter.variable} ${plusJakartaSans.variable} font-sans bg-base-100 text-base-content`}>
+      <body className="font-sans bg-base-100 text-base-content">
         <CustomCursor />
         <AuthProvider>
           <ThemeProvider>

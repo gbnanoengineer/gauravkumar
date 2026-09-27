@@ -2,9 +2,29 @@
 
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { User, Mail, Phone, MapPin, FileText, Globe, Save, CheckCircle, AlertCircle, Eye, Image as ImageIcon, Upload } from 'lucide-react'
+import { useEffect, useState, useRef } from 'react'
+import { 
+  User, 
+  Mail, 
+  Phone, 
+  MapPin, 
+  FileText, 
+  Globe, 
+  Save, 
+  CheckCircle2, 
+  AlertCircle, 
+  Eye, 
+  Image as ImageIcon, 
+  Upload, 
+  ExternalLink,
+  Sparkles,
+  X,
+  Compass,
+  FileCheck,
+  Trash2,
+  FileUp,
+  Loader2
+} from 'lucide-react'
 import { FaGithub, FaTwitter, FaLinkedin } from 'react-icons/fa'
 
 export default function AdminContact() {
@@ -12,6 +32,8 @@ export default function AdminContact() {
   const router = useRouter()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploadingResume, setUploadingResume] = useState(false)
+  const [uploadingImage, setUploadingImage] = useState(false)
   const [message, setMessage] = useState('')
   const [formData, setFormData] = useState({
     email: '',
@@ -22,10 +44,13 @@ export default function AdminContact() {
       github: ''
     },
     resumeLink: '',
+    homeImage: '',
     twitter: '',
     description: ''
   })
   const [showPreview, setShowPreview] = useState(false)
+  const resumeInputRef = useRef(null)
+  const imageInputRef = useRef(null)
 
   useEffect(() => {
     if (status === 'loading') return
@@ -38,16 +63,12 @@ export default function AdminContact() {
     fetchContact()
   }, [session, status, router])
 
-  // ESC key handler for closing modals
   useEffect(() => {
     const handleEscKey = (event) => {
-      if (event.key === 'Escape') {
-        if (showPreview) {
-          setShowPreview(false)
-        }
+      if (event.key === 'Escape' && showPreview) {
+        setShowPreview(false)
       }
     }
-
     document.addEventListener('keydown', handleEscKey)
     return () => document.removeEventListener('keydown', handleEscKey)
   }, [showPreview])
@@ -56,8 +77,6 @@ export default function AdminContact() {
     try {
       const response = await fetch('/api/contact')
       const data = await response.json()
-      
-      console.log('Loaded contact data:', data) // Debug log
       
       setFormData({
         email: data.email || '',
@@ -81,44 +100,177 @@ export default function AdminContact() {
   }
 
   const handleImageUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+    const file = e.target.files[0]
+    if (!file) return
 
-    const uploadData = new FormData();
-    uploadData.append('file', file);
+    const uploadData = new FormData()
+    uploadData.append('file', file)
 
     try {
-      setMessage('Uploading image...');
-      setSaving(true);
+      setMessage('1/2 Uploading avatar image to cloud storage...')
+      setUploadingImage(true)
       
       const response = await fetch('/api/upload', {
         method: 'POST',
         body: uploadData,
-      });
+      })
 
       if (response.ok) {
-        const data = await response.json();
+        const data = await response.json()
+        const newImageUrl = data.url
+        
         setFormData(prev => ({
           ...prev,
-          homeImage: data.url
-        }));
-        setMessage('Image uploaded successfully!');
+          homeImage: newImageUrl
+        }))
+
+        setMessage('2/2 Auto-saving avatar image to database...')
+
+        // Auto-save immediately to database
+        const saveRes = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: formData.email,
+            phone: formData.phone,
+            location: formData.location,
+            social: {
+              linkedin: formData.social?.linkedin || '',
+              github: formData.social?.github || ''
+            },
+            resumeLink: formData.resumeLink,
+            homeImage: newImageUrl,
+            twitter: formData.twitter,
+            description: formData.description
+          })
+        })
+
+        if (saveRes.ok) {
+          setMessage('✓ Avatar image uploaded and auto-saved to database!')
+          try {
+            await fetch('/api/contact', { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } })
+          } catch {}
+        } else {
+          const errData = await saveRes.json()
+          setMessage(`Uploaded to storage, but auto-save returned: ${errData.error || 'Check DB permissions'}`)
+        }
       } else {
-        setMessage('Failed to upload image');
+        const err = await response.json()
+        setMessage(`Upload failed: ${err.error || 'Server error'}`)
       }
     } catch (error) {
-      console.error('Error uploading:', error);
-      setMessage('Error uploading image');
+      console.error('Error uploading:', error)
+      setMessage('Error uploading image file')
     } finally {
-      setSaving(false);
-      setTimeout(() => setMessage(''), 3000);
+      if (e.target) e.target.value = ''
+      setUploadingImage(false)
+      setTimeout(() => setMessage(''), 4500)
     }
-  };
+  }
+
+  const handleResumeUpload = async (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+
+    const uploadData = new FormData()
+    uploadData.append('file', file)
+
+    try {
+      setMessage('1/2 Uploading resume PDF to cloud storage...')
+      setUploadingResume(true)
+      
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: uploadData,
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        const newResumeLink = data.url
+
+        setFormData(prev => ({
+          ...prev,
+          resumeLink: newResumeLink
+        }))
+
+        setMessage('2/2 Auto-saving resume PDF to database...')
+
+        // Auto-save immediately to database so it never rolls back!
+        const saveRes = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: formData.email,
+            phone: formData.phone,
+            location: formData.location,
+            social: {
+              linkedin: formData.social?.linkedin || '',
+              github: formData.social?.github || ''
+            },
+            resumeLink: newResumeLink,
+            homeImage: formData.homeImage,
+            twitter: formData.twitter,
+            description: formData.description
+          })
+        })
+
+        if (saveRes.ok) {
+          setMessage('✓ Resume PDF uploaded and auto-saved to database!')
+          try {
+            await fetch('/api/contact', { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } })
+          } catch {}
+        } else {
+          const errData = await saveRes.json()
+          setMessage(`Uploaded to storage, but auto-save returned: ${errData.error || 'Check DB permissions'}`)
+        }
+      } else {
+        const err = await response.json()
+        setMessage(`Resume upload failed: ${err.error || 'Server error'}`)
+      }
+    } catch (error) {
+      console.error('Error uploading resume:', error)
+      setMessage('Error uploading resume PDF')
+    } finally {
+      if (e.target) e.target.value = ''
+      setUploadingResume(false)
+      setTimeout(() => setMessage(''), 4500)
+    }
+  }
+
+  const handleClearResume = async () => {
+    setFormData(prev => ({ ...prev, resumeLink: '' }))
+    try {
+      setMessage('Auto-saving resume removal...')
+      await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: formData.email,
+          phone: formData.phone,
+          location: formData.location,
+          social: {
+            linkedin: formData.social?.linkedin || '',
+            github: formData.social?.github || ''
+          },
+          resumeLink: '',
+          homeImage: formData.homeImage,
+          twitter: formData.twitter,
+          description: formData.description
+        })
+      })
+      setMessage('✓ Resume cleared and auto-saved!')
+      try {
+        await fetch('/api/contact', { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } })
+      } catch {}
+    } catch {
+      setMessage('Error clearing resume')
+    } finally {
+      setTimeout(() => setMessage(''), 3500)
+    }
+  }
 
   const handleInputChange = (e) => {
     const { name, value } = e.target
-    
-    // Handle nested social fields
     if (name === 'linkedin' || name === 'github') {
       setFormData(prev => ({
         ...prev,
@@ -136,12 +288,11 @@ export default function AdminContact() {
   }
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
+    e?.preventDefault?.()
     setSaving(true)
     setMessage('')
 
     try {
-      // Prepare data for submission
       const submitData = {
         email: formData.email,
         phone: formData.phone,
@@ -156,8 +307,6 @@ export default function AdminContact() {
         description: formData.description
       }
 
-      console.log('Submitting contact data:', submitData) // Debug log
-
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: {
@@ -167,30 +316,24 @@ export default function AdminContact() {
       })
 
       if (response.ok) {
-        setMessage('Contact information updated successfully!')
-        
-        // Invalidate cache by making a fresh request to the API
-        // This ensures portfolio will get updated data immediately
+        setMessage('Contact & Media coordinates saved successfully!')
         try {
           await fetch('/api/contact', { 
             cache: 'no-store',
             headers: { 'Cache-Control': 'no-cache' }
           })
-        } catch (cacheError) {
-          console.log('Cache invalidation attempted')
+        } catch {
+          // ignore cache flush errors
         }
-        
-        // Reload the current data to reflect changes
         await fetchContact()
-        
-        setTimeout(() => setMessage(''), 3000)
+        setTimeout(() => setMessage(''), 3500)
       } else {
         const error = await response.json()
-        setMessage(`Error: ${error.error}`)
+        setMessage(`Error: ${error.error || 'Failed to update'}`)
       }
     } catch (error) {
       console.error('Error saving contact:', error)
-      setMessage('Error saving contact information')
+      setMessage('Error saving contact coordinates')
     } finally {
       setSaving(false)
     }
@@ -198,419 +341,533 @@ export default function AdminContact() {
 
   if (status === 'loading' || loading) {
     return (
-      <div className="min-h-screen bg-base-200 flex items-center justify-center">
-        <div className="animate-spin rounded-none h-16 w-16 border-4 border-base-content bg-primary"></div>
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 border-2 border-primary border-t-transparent animate-spin"></div>
+          <span className="text-xs uppercase tracking-widest text-base-content/60 font-mono">Loading Contact Profile...</span>
+        </div>
       </div>
     )
   }
 
-  if (!session) {
-    return null
-  }
+  if (!session) return null
 
   return (
-    <div className="min-h-screen bg-base-200">
-      <div className="max-w-4xl mx-auto p-6 space-y-8">
-        {/* Enhanced Header */}
-        <div className="bg-base-100 backdrop-blur-sm rounded-none shadow-[4px_4px_0_0_currentColor] border border-base-content p-8">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div className="space-y-2">
-              <div className="flex items-center gap-3">
-                <div className="p-3 bg-primary border-b-4 border-base-content rounded-none">
-                  <User className="w-6 h-6 text-primary-content" />
-                </div>
-                <div>
-                  <h1 className="text-3xl font-bold text-base-content">
-                    Contact Information
-                  </h1>
-                  <p className="text-base-content/60">Manage your professional contact details and social links</p>
-                </div>
-              </div>
+    <div className="space-y-6">
+      {/* Top Banner Header */}
+      <div className="relative overflow-hidden border border-base-content/20 bg-base-100 p-5 md:p-6">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -z-10 pointer-events-none" />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="inline-block w-2 h-2 bg-primary"></span>
+              <span className="text-xs font-mono tracking-widest uppercase text-primary">Identity & Media Hub</span>
             </div>
-            
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => setShowPreview(true)}
-                className="flex items-center gap-2 px-4 py-3 border-2 border-base-content text-base-content/80 rounded-none font-medium hover:bg-base-200 transition-all duration-200"
-              >
-                <Eye className="w-5 h-5" />
-                Preview
-              </button>
-              {message && (
-                <div className={`flex items-center gap-2 px-4 py-2  text-sm font-medium ${
-                  message.includes('Error') || message.includes('error')
-                    ? 'bg-base-100 text-error border border-base-content'
-                    : 'bg-base-100 text-success border border-base-content'
-                }`}>
-                  {message.includes('Error') || message.includes('error') ? (
-                    <AlertCircle className="w-4 h-4" />
-                  ) : (
-                    <CheckCircle className="w-4 h-4" />
-                  )}
-                  {message}
-                </div>
-              )}
-            </div>
+            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-base-content flex items-center gap-2">
+              <User className="w-7 h-7 text-primary" />
+              Contact & Media
+            </h1>
+            <p className="text-xs sm:text-sm text-base-content/70">
+              Manage your contact coordinates, profile picture, device resume PDF, and social profiles.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+            <button
+              type="button"
+              onClick={() => setShowPreview(true)}
+              className="flex items-center gap-2 px-3 py-2 text-xs font-mono uppercase tracking-wider border border-base-content/30 bg-base-200/60 hover:bg-base-200 hover:border-primary text-base-content transition-colors"
+            >
+              <Eye className="w-4 h-4 text-secondary" />
+              Preview HUD
+            </button>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={saving || uploadingResume || uploadingImage}
+              className="flex items-center gap-2 px-4 py-2 bg-primary text-black font-mono font-bold text-xs uppercase tracking-wider hover:bg-primary/90 transition-all disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" />
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
           </div>
         </div>
 
-        {/* Enhanced Contact Form */}
-        <div className="bg-base-100 backdrop-blur-sm rounded-none shadow-[4px_4px_0_0_currentColor] border border-base-content p-8">
-          <form onSubmit={handleSubmit} className="space-y-8">
-            {/* Basic Information Section */}
-            <div className="space-y-6">
-              <div className="flex items-center gap-3 pb-4 border-b border-base-300">
-                <div className="p-2 bg-base-100 ">
-                  <User className="w-5 h-5 text-primary" />
-                </div>
-                <h2 className="text-xl font-bold text-base-content">Basic Information</h2>
-              </div>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-sm font-semibold text-base-content/80">
-                    <Mail className="w-4 h-4" />
-                    Email Address *
-                  </label>
-                  <input
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-3 border-2 border-base-content rounded-none text-base-content bg-base-100 focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
-                    placeholder="your.email@example.com"
-                    required
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-sm font-semibold text-base-content/80">
-                    <Phone className="w-4 h-4" />
-                    Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-3 border-2 border-base-content rounded-none text-base-content bg-base-100 focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
-                    placeholder="+1 (555) 123-4567"
-                  />
-                </div>
-              </div>
-              
-              <div className="space-y-2">
-                <label className="flex items-center gap-2 text-sm font-semibold text-base-content/80">
-                  <MapPin className="w-4 h-4" />
-                  Location
-                </label>
+        {/* Status Toast Notification */}
+        {message && (
+          <div className={`mt-4 p-3 border text-xs font-mono flex items-center justify-between gap-2 animate-fade-in ${
+            message.toLowerCase().includes('error') || message.toLowerCase().includes('fail')
+              ? 'bg-error/10 border-error/40 text-error'
+              : 'bg-primary/10 border-primary/40 text-primary'
+          }`}>
+            <div className="flex items-center gap-2">
+              {message.toLowerCase().includes('error') || message.toLowerCase().includes('fail') ? (
+                <AlertCircle className="w-4 h-4 shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              )}
+              <span>{message}</span>
+            </div>
+            <button onClick={() => setMessage('')} className="text-base-content/50 hover:text-base-content">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Main Form */}
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Section 1: Hero & Identity Visual */}
+        <div className="border border-base-content/20 bg-base-100 p-4 md:p-6 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-base-content/10">
+            <div className="flex items-center gap-2">
+              <ImageIcon className="w-4 h-4 text-primary" />
+              <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-base-content">
+                01. Portfolio Hero Visual / Avatar
+              </h2>
+            </div>
+            <span className="text-[10px] font-mono font-bold px-2 py-0.5 border border-primary/40 bg-primary/10 text-primary uppercase">⚡ Auto-saved on upload</span>
+          </div>
+
+          <div className="flex flex-col md:flex-row gap-5 items-start">
+            <div className="flex-1 w-full space-y-3">
+              <label className="block text-xs font-mono uppercase tracking-wider text-base-content/70">
+                Avatar Image Source
+              </label>
+              <div className="flex gap-2">
                 <input
                   type="text"
-                  name="location"
-                  value={formData.location}
+                  name="homeImage"
+                  value={formData.homeImage || ''}
                   onChange={handleInputChange}
-                  className="w-full px-4 py-3 border-2 border-base-content rounded-none text-base-content bg-base-100 focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
-                  placeholder="City, State/Country"
+                  className="flex-1 px-3 py-2 text-xs sm:text-sm bg-base-200/50 border border-base-content/30 focus:border-primary focus:bg-base-100 outline-none text-base-content font-mono"
+                  placeholder="https://... or upload from device"
                 />
-              </div>
-            </div>
-
-            {/* Home Page Image Section */}
-            <div className="space-y-6">
-              <div className="flex items-center gap-3 pb-4 border-b border-base-300">
-                <div className="p-2 bg-base-100 ">
-                  <ImageIcon className="w-5 h-5 text-secondary" />
-                </div>
-                <h2 className="text-xl font-bold text-base-content">Home Page Image</h2>
-              </div>
-              
-              <div className="space-y-4">
-                <div className="flex flex-col md:flex-row gap-6 items-start">
-                  <div className="flex-1 space-y-4 w-full">
-                     <label className="block text-sm font-semibold text-base-content/80">
-                        Profile/Hero Image
-                     </label>
-                     
-                     <div className="flex gap-2">
-                        <input
-                           type="text"
-                           name="homeImage"
-                           value={formData.homeImage || ''}
-                           onChange={handleInputChange}
-                           className="flex-1 px-4 py-3 border-2 border-base-content rounded-none text-base-content bg-base-100 focus:ring-2 focus:ring-secondary focus:border-transparent transition-all duration-200"
-                           placeholder="/uploads/my-image.jpg or https://..."
-                        />
-                        <label className="cursor-pointer px-4 py-3 bg-base-200 hover:bg-base-300 text-base-content/80 rounded-none font-medium transition-colors flex items-center gap-2">
-                           <Upload className="w-5 h-5" />
-                           <span className="hidden sm:inline">Upload</span>
-                           <input 
-                              type="file" 
-                              className="hidden" 
-                              accept="image/*"
-                              onChange={handleImageUpload}
-                           />
-                        </label>
-                     </div>
-                     <p className="text-sm text-base-content/60">
-                        Upload an image to store it locally, or paste an external URL. Best size: 600x600px or larger.
-                     </p>
-                  </div>
-                  
-                  {formData.homeImage && (
-                     <div className="shrink-0">
-                        <div className="w-32 h-32 rounded-none overflow-hidden border-2 border-base-content shadow-[4px_4px_0_0_currentColor] relative group bg-base-200">
-                           <img 
-                              src={formData.homeImage} 
-                              alt="Home Preview" 
-                              className="w-full h-full object-cover"
-                              onError={(e) => e.target.src = 'https://via.placeholder.com/150?text=No+Image'}
-                           />
-                        </div>
-                     </div>
+                <label className="cursor-pointer shrink-0 px-3.5 py-2 bg-primary/10 border border-primary/40 hover:bg-primary hover:text-black text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors text-primary">
+                  {uploadingImage ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" />
                   )}
-                </div>
+                  <span>{uploadingImage ? 'Uploading...' : 'Upload Image'}</span>
+                  <input 
+                    ref={imageInputRef}
+                    type="file" 
+                    className="hidden" 
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    disabled={uploadingImage}
+                  />
+                </label>
               </div>
+              <p className="text-[11px] text-base-content/50 font-mono">
+                Square or portrait ratio recommended (min 600x600px). Upload stores the image directly to Supabase storage and auto-saves to your database.
+              </p>
             </div>
 
-            {/* Social Links Section */}
-            <div className="space-y-6">
-              <div className="flex items-center gap-3 pb-4 border-b border-base-300">
-                <div className="p-2 bg-base-100 ">
-                  <Globe className="w-5 h-5 text-primary" />
+            {formData.homeImage && (
+              <div className="shrink-0 flex flex-col items-center gap-1.5 self-center sm:self-start">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 border border-base-content/30 bg-base-200 relative overflow-hidden group">
+                  <img 
+                    src={formData.homeImage} 
+                    alt="Hero Preview" 
+                    className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                    onError={(e) => { e.target.src = 'https://via.placeholder.com/150?text=Avatar+Error' }}
+                  />
+                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <span className="text-[10px] font-mono text-primary font-bold uppercase tracking-widest">Active</span>
+                  </div>
                 </div>
-                <h2 className="text-xl font-bold text-base-content">Social Links & Portfolio</h2>
+                <span className="text-[10px] font-mono text-base-content/40 uppercase">Hero Avatar</span>
               </div>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-sm font-semibold text-base-content/80">
-                    <FaLinkedin className="w-4 h-4 text-blue-600" />
-                    LinkedIn Profile
-                  </label>
-                  <input
-                    type="url"
-                    name="linkedin"
-                    value={formData.social.linkedin}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-3 border-2 border-base-content rounded-none text-base-content bg-base-100 focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
-                    placeholder="https://linkedin.com/in/yourprofile"
+            )}
+          </div>
+        </div>
+
+        {/* Section 2: Resume / CV Document (Direct PDF Upload & Link) */}
+        <div className="border border-base-content/20 bg-base-100 p-4 md:p-6 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-base-content/10">
+            <div className="flex items-center gap-2">
+              <FileText className="w-4 h-4 text-primary" />
+              <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-base-content">
+                02. Resume / CV Document
+              </h2>
+            </div>
+            <span className="text-[10px] font-mono font-bold px-2 py-0.5 border border-primary/40 bg-primary/10 text-primary uppercase">⚡ Auto-saved on upload</span>
+          </div>
+
+          <div className="space-y-4">
+            <div className="space-y-3">
+              <label className="block text-xs font-mono uppercase tracking-wider text-base-content/70">
+                Upload New Resume PDF from Device
+              </label>
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <label className="cursor-pointer flex items-center justify-center gap-2 px-5 py-3 bg-primary text-black font-mono font-bold text-xs uppercase tracking-wider hover:bg-primary/90 transition-all shrink-0">
+                  {uploadingResume ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <FileUp className="w-4 h-4" />
+                  )}
+                  <span>{uploadingResume ? 'Uploading & Saving...' : 'Choose PDF from Device'}</span>
+                  <input 
+                    ref={resumeInputRef}
+                    type="file" 
+                    className="hidden" 
+                    accept=".pdf,application/pdf"
+                    onChange={handleResumeUpload}
+                    disabled={uploadingResume}
                   />
-                </div>
-                
-                <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-sm font-semibold text-base-content/80">
-                    <FaGithub className="w-4 h-4 text-gray-900" />
-                    GitHub Profile
-                  </label>
-                  <input
-                    type="url"
-                    name="github"
-                    value={formData.social.github}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-3 border-2 border-base-content rounded-none text-base-content bg-base-100 focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
-                    placeholder="https://github.com/yourusername"
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-sm font-semibold text-base-content/80">
-                    <FaTwitter className="w-4 h-4 text-blue-400" />
-                    Twitter/X Profile
-                  </label>
-                  <input
-                    type="url"
-                    name="twitter"
-                    value={formData.twitter}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-3 border-2 border-base-content rounded-none text-base-content bg-base-100 focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
-                    placeholder="https://twitter.com/yourusername"
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-sm font-semibold text-base-content/80">
-                    <FileText className="w-4 h-4 text-green-600" />
-                    Resume/CV URL
-                  </label>
+                </label>
+
+                <div className="flex-1 flex gap-2">
                   <input
                     type="url"
                     name="resumeLink"
-                    value={formData.resumeLink}
+                    value={formData.resumeLink || ''}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 border-2 border-base-content rounded-none text-base-content bg-base-100 focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
-                    placeholder="https://yourwebsite.com/resume.pdf"
+                    className="flex-1 px-3 py-2 text-xs sm:text-sm bg-base-200/50 border border-base-content/30 focus:border-primary focus:bg-base-100 outline-none text-base-content font-mono"
+                    placeholder="Or paste external URL (e.g. Google Drive / custom URL)"
                   />
+                  {formData.resumeLink && (
+                    <button
+                      type="button"
+                      onClick={handleClearResume}
+                      title="Clear resume link"
+                      className="px-3 py-2 border border-base-content/30 bg-base-200 hover:bg-error/20 hover:text-error text-base-content/60 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* Bio/Description Section */}
-            <div className="space-y-6">
-              <div className="flex items-center gap-3 pb-4 border-b border-base-300">
-                <div className="p-2 bg-base-100 ">
-                  <FileText className="w-5 h-5 text-primary" />
+            {/* Active Resume Status Card */}
+            {formData.resumeLink ? (
+              <div className="p-3.5 border border-primary/40 bg-primary/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 border border-primary/50 bg-primary/10 flex items-center justify-center shrink-0">
+                    <FileCheck className="w-5 h-5 text-primary" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-base-content uppercase truncate">
+                        Active Resume Configured
+                      </span>
+                      <span className="px-1.5 py-0.2 text-[9px] bg-primary text-black font-bold uppercase">
+                        LIVE
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-base-content/60 truncate max-w-md">
+                      {formData.resumeLink}
+                    </p>
+                  </div>
                 </div>
-                <h2 className="text-xl font-bold text-base-content">Professional Bio</h2>
-              </div>
-              
-              <div className="space-y-2">
-                <label className="block text-sm font-semibold text-base-content/80">
-                  Bio/Description
-                </label>
-                <textarea
-                  name="description"
-                  value={formData.description}
-                  onChange={handleInputChange}
-                  rows={6}
-                  className="w-full px-4 py-3 border-2 border-base-content rounded-none text-base-content bg-base-100 focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200 resize-none"
-                  placeholder="Brief description about yourself, your interests, or what you do..."
-                />
-                <p className="text-sm text-base-content/60">This will be displayed on your portfolio's contact section</p>
-              </div>
-            </div>
 
-            {/* Submit Button */}
-            <div className="flex justify-end pt-6 border-t border-base-300">
-              <button
-                type="submit"
-                disabled={saving}
-                className="flex items-center gap-2 px-8 py-4 bg-primary border-b-4 border-base-content hover:opacity-90 text-primary-content rounded-none font-medium shadow-[4px_4px_0_0_currentColor] hover:shadow-[4px_4px_0_0_currentColor] transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Save className="w-5 h-5" />
-                {saving ? 'Saving Changes...' : 'Save Contact Information'}
-              </button>
-            </div>
-          </form>
+                <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                  <a
+                    href={formData.resumeLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono uppercase font-bold border border-primary text-primary hover:bg-primary hover:text-black transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    View PDF
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => resumeInputRef.current?.click()}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono uppercase border border-base-content/30 text-base-content hover:bg-base-200 transition-colors"
+                  >
+                    Replace
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="p-3.5 border border-dashed border-base-content/20 bg-base-200/20 text-xs font-mono text-base-content/50 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-warning shrink-0" />
+                <span>No resume PDF uploaded yet. Click "Choose PDF from Device" above to upload your resume.</span>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Preview Modal */}
-        {showPreview && (
-          <div className="fixed inset-0 bg-base-100 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in">
-            <div className="bg-base-100 rounded-none shadow-[4px_4px_0_0_currentColor] border-2 border-base-content w-full max-w-2xl max-h-[90vh] overflow-hidden animate-slide-up">
-              {/* Modal Header */}
-              <div className="sticky top-0 bg-base-100 border-b border-base-300 px-8 py-6 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-primary border-b-4 border-base-content ">
-                    <Eye className="w-5 h-5 text-primary-content" />
-                  </div>
-                  <h2 className="text-2xl font-semibold text-base-content">
-                    Contact Information Preview
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowPreview(false)}
-                  className="p-2 text-base-content/40 hover:text-base-content/70 hover:bg-base-200  transition-all duration-200"
-                >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-              
-              {/* Modal Content */}
-              <div className="p-8 overflow-y-auto max-h-[calc(90vh-120px)]">
-                <div className="space-y-6">
-                  <div className="text-center">
-                    <h3 className="text-xl font-bold text-base-content mb-2">How it will appear on your portfolio</h3>
-                    <p className="text-base-content/60">This is how visitors will see your contact information</p>
-                  </div>
+        {/* Section 3: Core Transmission Coordinates */}
+        <div className="border border-base-content/20 bg-base-100 p-4 md:p-6 space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-base-content/10">
+            <Mail className="w-4 h-4 text-primary" />
+            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-base-content">
+              03. Communication Coordinates
+            </h2>
+          </div>
 
-                  <div className="bg-base-100 rounded-none p-8 space-y-6">
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-3">
-                        <Mail className="w-5 h-5 text-primary" />
-                        <span className="text-base-content font-medium">{formData.email || 'your.email@example.com'}</span>
-                      </div>
-                      
-                      {formData.phone && (
-                        <div className="flex items-center gap-3">
-                          <Phone className="w-5 h-5 text-success" />
-                          <span className="text-base-content font-medium">{formData.phone}</span>
-                        </div>
-                      )}
-                      
-                      {formData.location && (
-                        <div className="flex items-center gap-3">
-                          <MapPin className="w-5 h-5 text-error" />
-                          <span className="text-base-content font-medium">{formData.location}</span>
-                        </div>
-                      )}
-                    </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-base-content/80">
+                <Mail className="w-3.5 h-3.5 text-primary" />
+                Primary Email *
+              </label>
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleInputChange}
+                className="w-full px-3 py-2 text-sm bg-base-200/50 border border-base-content/30 focus:border-primary focus:bg-base-100 outline-none text-base-content font-mono"
+                placeholder="gaurav@example.com"
+                required
+              />
+            </div>
 
-                    {formData.description && (
-                      <div className="mt-6 p-4 bg-base-100 rounded-none">
-                        <p className="text-base-content/80 leading-relaxed">{formData.description}</p>
-                      </div>
-                    )}
+            <div className="space-y-1.5">
+              <label className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-base-content/80">
+                <Phone className="w-3.5 h-3.5 text-secondary" />
+                Contact Phone
+              </label>
+              <input
+                type="tel"
+                name="phone"
+                value={formData.phone}
+                onChange={handleInputChange}
+                className="w-full px-3 py-2 text-sm bg-base-200/50 border border-base-content/30 focus:border-primary focus:bg-base-100 outline-none text-base-content font-mono"
+                placeholder="+91 98765 43210"
+              />
+            </div>
 
-                    <div className="flex flex-wrap gap-4 mt-6">
-                      {formData.social.linkedin && (
-                        <a 
-                          href={formData.social.linkedin}
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-content  hover:bg-base-100 transition-colors duration-200"
-                        >
-                          <FaLinkedin className="w-4 h-4" />
-                          LinkedIn
-                        </a>
-                      )}
-                      
-                      {formData.social.github && (
-                        <a 
-                          href={formData.social.github}
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 px-4 py-2 bg-neutral text-neutral-content  hover:bg-base-100 transition-colors duration-200"
-                        >
-                          <FaGithub className="w-4 h-4" />
-                          GitHub
-                        </a>
-                      )}
-                      
-                      {formData.twitter && (
-                        <a 
-                          href={formData.twitter}
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 px-4 py-2 bg-secondary text-secondary-content  hover:bg-base-100 transition-colors duration-200"
-                        >
-                          <FaTwitter className="w-4 h-4" />
-                          Twitter
-                        </a>
-                      )}
-                      
-                      {formData.resumeLink && (
-                        <a 
-                          href={formData.resumeLink}
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 px-4 py-2 bg-success text-success-content  hover:bg-base-100 transition-colors duration-200"
-                        >
-                          <FileText className="w-4 h-4" />
-                          Resume
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                  
-                  <div className="text-center">
-                    <button
-                      onClick={() => setShowPreview(false)}
-                      className="px-6 py-3 bg-primary border-b-4 border-base-content hover:opacity-90 text-primary-content rounded-none font-medium transition-all duration-200"
-                    >
-                      Close Preview
-                    </button>
-                  </div>
-                </div>
-              </div>
+            <div className="space-y-1.5 md:col-span-2">
+              <label className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-base-content/80">
+                <MapPin className="w-3.5 h-3.5 text-primary" />
+                Physical Location / Base
+              </label>
+              <input
+                type="text"
+                name="location"
+                value={formData.location}
+                onChange={handleInputChange}
+                className="w-full px-3 py-2 text-sm bg-base-200/50 border border-base-content/30 focus:border-primary focus:bg-base-100 outline-none text-base-content font-mono"
+                placeholder="Bengaluru, India or Remote / Global"
+              />
             </div>
           </div>
-        )}
+        </div>
 
-        {/* Remove the old Quick Preview Card - it's now in the modal */}
-      </div>
+        {/* Section 4: Social & Portfolio Links */}
+        <div className="border border-base-content/20 bg-base-100 p-4 md:p-6 space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-base-content/10">
+            <Globe className="w-4 h-4 text-primary" />
+            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-base-content">
+              04. Social Presence & Public Profiles
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-base-content/80">
+                <FaLinkedin className="w-3.5 h-3.5 text-blue-500" />
+                LinkedIn URL
+              </label>
+              <input
+                type="url"
+                name="linkedin"
+                value={formData.social.linkedin}
+                onChange={handleInputChange}
+                className="w-full px-3 py-2 text-sm bg-base-200/50 border border-base-content/30 focus:border-primary focus:bg-base-100 outline-none text-base-content font-mono"
+                placeholder="https://linkedin.com/in/gauravkumar"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-base-content/80">
+                <FaGithub className="w-3.5 h-3.5 text-base-content" />
+                GitHub URL
+              </label>
+              <input
+                type="url"
+                name="github"
+                value={formData.social.github}
+                onChange={handleInputChange}
+                className="w-full px-3 py-2 text-sm bg-base-200/50 border border-base-content/30 focus:border-primary focus:bg-base-100 outline-none text-base-content font-mono"
+                placeholder="https://github.com/gauravbhindwar"
+              />
+            </div>
+
+            <div className="space-y-1.5 md:col-span-2">
+              <label className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-base-content/80">
+                <FaTwitter className="w-3.5 h-3.5 text-sky-400" />
+                Twitter / X URL
+              </label>
+              <input
+                type="url"
+                name="twitter"
+                value={formData.twitter}
+                onChange={handleInputChange}
+                className="w-full px-3 py-2 text-sm bg-base-200/50 border border-base-content/30 focus:border-primary focus:bg-base-100 outline-none text-base-content font-mono"
+                placeholder="https://x.com/gaurav"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Section 5: Bio / Manifesto */}
+        <div className="border border-base-content/20 bg-base-100 p-4 md:p-6 space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-base-content/10">
+            <Sparkles className="w-4 h-4 text-primary" />
+            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-base-content">
+              05. Bio & Philosophy Manifesto
+            </h2>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-mono uppercase tracking-wider text-base-content/70">
+              Personal Bio / Headline Description
+            </label>
+            <textarea
+              name="description"
+              value={formData.description}
+              onChange={handleInputChange}
+              rows={4}
+              className="w-full px-3 py-2.5 text-sm bg-base-200/50 border border-base-content/30 focus:border-primary focus:bg-base-100 outline-none text-base-content font-mono resize-y"
+              placeholder="High-performance backend & AI engineer building scalable architectures..."
+            />
+            <p className="text-[11px] text-base-content/50 font-mono">
+              Displayed on your portfolio intro header and contact section.
+            </p>
+          </div>
+        </div>
+
+
+      </form>
+
+      {/* Modern Cyber Preview Modal */}
+      {showPreview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="w-full max-w-xl bg-base-100 border border-base-content/30 shadow-2xl overflow-hidden my-auto animate-scale-up">
+            <div className="flex items-center justify-between p-4 border-b border-base-content/20 bg-base-200/60">
+              <div className="flex items-center gap-2">
+                <Compass className="w-4 h-4 text-primary" />
+                <h3 className="text-xs font-mono font-bold uppercase tracking-widest text-base-content">
+                  Live Terminal Preview
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPreview(false)}
+                className="p-1 hover:bg-base-300 text-base-content/70 hover:text-base-content"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 md:p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+              {/* Preview Hero Card */}
+              <div className="flex flex-col sm:flex-row items-center gap-4 p-4 border border-base-content/20 bg-base-200/30">
+                {formData.homeImage && (
+                  <img
+                    src={formData.homeImage}
+                    alt="Preview"
+                    className="w-20 h-20 object-cover border border-primary/40 shrink-0"
+                    onError={(e) => { e.target.src = 'https://via.placeholder.com/150?text=Avatar' }}
+                  />
+                )}
+                <div className="space-y-1 text-center sm:text-left">
+                  <div className="text-xs font-mono uppercase text-primary tracking-widest">Architect / Engineer</div>
+                  <h4 className="text-base font-bold text-base-content">Contact Card</h4>
+                  <p className="text-xs text-base-content/70 font-mono">
+                    {formData.location || 'Location Unspecified'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Coordinates List */}
+              <div className="space-y-2 border border-base-content/20 p-4 font-mono text-xs">
+                <div className="flex items-center justify-between py-1.5 border-b border-base-content/10">
+                  <span className="text-base-content/60 flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5 text-primary" /> EMAIL:
+                  </span>
+                  <span className="text-base-content font-bold">{formData.email || 'None'}</span>
+                </div>
+                {formData.phone && (
+                  <div className="flex items-center justify-between py-1.5 border-b border-base-content/10">
+                    <span className="text-base-content/60 flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-secondary" /> PHONE:
+                    </span>
+                    <span className="text-base-content">{formData.phone}</span>
+                  </div>
+                )}
+                {formData.location && (
+                  <div className="flex items-center justify-between py-1.5">
+                    <span className="text-base-content/60 flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-primary" /> BASE:
+                    </span>
+                    <span className="text-base-content">{formData.location}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Bio snippet */}
+              {formData.description && (
+                <div className="p-3 bg-base-200/40 border-l-2 border-primary text-xs text-base-content/80 leading-relaxed font-mono">
+                  {formData.description}
+                </div>
+              )}
+
+              {/* Social badges */}
+              <div className="flex flex-wrap gap-2 pt-2">
+                {formData.social?.linkedin && (
+                  <a
+                    href={formData.social.linkedin}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono border border-blue-500/40 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20"
+                  >
+                    <FaLinkedin className="w-3 h-3" /> LinkedIn <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+                {formData.social?.github && (
+                  <a
+                    href={formData.social.github}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono border border-base-content/40 bg-base-200 text-base-content hover:bg-base-300"
+                  >
+                    <FaGithub className="w-3 h-3" /> GitHub <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+                {formData.twitter && (
+                  <a
+                    href={formData.twitter}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono border border-sky-400/40 bg-sky-400/10 text-sky-400 hover:bg-sky-400/20"
+                  >
+                    <FaTwitter className="w-3 h-3" /> Twitter <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+                {formData.resumeLink && (
+                  <a
+                    href={formData.resumeLink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20"
+                  >
+                    <FileText className="w-3 h-3" /> Resume PDF <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <div className="p-3 border-t border-base-content/20 bg-base-200/60 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowPreview(false)}
+                className="px-4 py-1.5 text-xs font-mono uppercase tracking-wider bg-base-300 hover:bg-base-content hover:text-base-100 transition-colors text-base-content"
+              >
+                Close Preview
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

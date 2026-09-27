@@ -8,7 +8,7 @@ export async function POST(request) {
     const session = await getServerSession(authOptions);
 
     // Check for admin role
-    if (!session || session.user.role !== 'admin') {
+    if (!session || (session.user.role !== 'admin' && session.user.role !== 'super_admin')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

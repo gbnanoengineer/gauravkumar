@@ -42,8 +42,8 @@
 }
 
 @theme {
-  --font-sans: var(--font-inter), sans-serif;
-  --font-display: var(--font-jakarta), sans-serif;
+  --font-sans: 'Inter', sans-serif;
+  --font-display: 'Plus Jakarta Sans', sans-serif;
   --animate-gradient-xy: gradient-xy 15s ease infinite;
 }
 
@@ -68,6 +68,48 @@
     background-color: var(--color-base-100);
     color: var(--color-base-content);
   }
+
+  /* Universal Custom Themed Select & Dropdown Styling */
+  select {
+    background-color: #0b1326 !important;
+    color: #dae2fd !important;
+    border: 1px solid rgba(218, 226, 253, 0.3) !important;
+    border-radius: 0px !important;
+    cursor: pointer;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2339ff14' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") !important;
+    background-position: right 0.6rem center !important;
+    background-repeat: no-repeat !important;
+    background-size: 1.25em 1.25em !important;
+    padding-right: 2.2rem !important;
+  }
+
+  select:focus {
+    border-color: #39ff14 !important;
+    outline: none !important;
+  }
+
+  select option {
+    background-color: #0b1326 !important;
+    color: #dae2fd !important;
+    padding: 10px 14px !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-size: 13px !important;
+  }
+
+  select option:checked {
+    background-color: #171f33 !important;
+    color: #39ff14 !important;
+    font-weight: bold !important;
+  }
+
+  select option:hover,
+  select option:focus {
+    background-color: #131b2e !important;
+    color: #39ff14 !important;
+  }
 }
 
 @layer utilities {
@@ -90,6 +132,13 @@
     pointer-events: none;
   }
 
+  /* Theme-aware transparent logo: dark artwork on light theme,
+     auto-inverted to near-white on dark theme */
+  .logo-theme-aware {
+    filter: none;
+    transition: filter 0.3s ease;
+  }
+
   /* Lumina Dark Surface Glass Utility */
   .surface-glass {
     background-color: rgba(30, 41, 59, 0.7);
@@ -105,6 +154,11 @@
 /* Smooth cross-fade when the theme is toggled */
 html, body {
   transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Dark theme: invert the dark transparent logo to light */
+[data-theme='dark'] .logo-theme-aware {
+  filter: invert(1) brightness(1.15) contrast(1.05);
 }
 
 /* Smooth scroll behavior */

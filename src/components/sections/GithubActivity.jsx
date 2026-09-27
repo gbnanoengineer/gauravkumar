@@ -94,9 +94,9 @@ export default function GithubActivity() {
                   <FaHistory className="text-secondary w-5 h-5" /> Recent Commits
                 </h3>
                 <div className="space-y-3 max-h-96 overflow-y-auto pr-2">
-                  {commits.map((commit) => (
+                  {commits.map((commit, index) => (
                     <a
-                      key={commit.url}
+                      key={`${commit.sha}-${index}`}
                       href={commit.url}
                       target="_blank"
                       rel="noopener noreferrer"

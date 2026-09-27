@@ -312,91 +312,90 @@ const ProjectCard = ({ project, index }) => {
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: index * 0.1, duration: 0.6 }}
-        whileHover={{ y: -8 }}
       >
-        <TiltCard maxTilt={8}>
-          <GlassCard hover={true} className="h-full flex flex-col group">
+        <div className="h-full flex flex-col group bg-base-100 border-2 border-base-content shadow-[6px_6px_0_0_currentColor] hover:shadow-none hover:translate-x-[6px] hover:translate-y-[6px] hover:border-primary transition-all duration-300">
             {/* Project Image */}
-            <div className="relative h-56 bg-base-300/30 border-b border-base-content/10 overflow-hidden">
+            <div className="relative h-48 md:h-56 bg-base-300/30 border-b-2 border-base-content overflow-hidden cursor-pointer" onClick={openModal}>
               {project.image && !imageError ? (
                 <img
                   src={optimizeImageUrl(project.image, { width: 500, quality: 75 })}
                   alt={project.title}
-                  className="w-full h-full object-cover opacity-80 transition-all duration-700 group-hover:scale-110 group-hover:opacity-100"
+                  className="w-full h-full object-cover transition-all duration-700 group-hover:scale-105 grayscale group-hover:grayscale-0"
                   onError={handleImageError}
                   loading="lazy"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <div className="text-5xl font-display font-black text-primary/20 tracking-tighter">
+                <div className="w-full h-full flex items-center justify-center bg-base-200">
+                  <div className="text-5xl font-display font-black text-base-content/20 tracking-tighter">
                     {project.title.substring(0, 2).toUpperCase()}
                   </div>
                 </div>
               )}
 
-              {/* Overlay with gradient */}
-              <div className="absolute inset-0 bg-linear-to-t from-base-300/90 via-transparent to-transparent pointer-events-none" />
-
               {/* Category badge */}
-              <div className="absolute top-4 left-4">
-                <span className="px-2 py-1 bg-base-300/90 text-primary 
-                           text-[10px] font-mono uppercase tracking-widest border border-primary/30">
+              <div className="absolute top-4 left-4 z-10">
+                <span className="px-2 py-1 bg-base-100 text-base-content font-mono text-[10px] font-bold uppercase tracking-widest border-2 border-base-content shadow-[3px_3px_0_0_currentColor]">
                   {project.category || 'SYSTEM'}
                 </span>
+              </div>
+              
+              {/* Hover overlay hint */}
+              <div className="absolute inset-0 bg-primary/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
+                 <span className="px-4 py-2 bg-base-100 text-primary border-2 border-primary font-mono text-xs font-bold uppercase tracking-widest shadow-[4px_4px_0_0_currentColor]">
+                   [ INITIATE_INSPECT ]
+                 </span>
               </div>
             </div>
 
             {/* Content */}
-            <div className="p-6 space-y-5 flex-1 flex flex-col">
-              <div className="flex-1">
-                <h3 className="text-2xl font-display font-black uppercase tracking-tight text-base-content mb-3 group-hover:text-primary transition-colors">
+            <div className="p-6 space-y-4 flex-1 flex flex-col">
+              <div className="flex-1 cursor-pointer" onClick={openModal}>
+                <h3 className="text-xl md:text-2xl font-display font-black uppercase tracking-tight text-base-content mb-3 group-hover:text-primary transition-colors">
                   {project.title}
                 </h3>
-                <p className="text-base-content/70 font-mono text-xs leading-relaxed line-clamp-3 whitespace-pre-line">
+                <p className="text-base-content/70 font-mono text-xs leading-relaxed line-clamp-3">
                   {project.description}
                 </p>
               </div>
 
-              {/* Tech Stack - Show only top 4 */}
-              <div className="flex flex-wrap gap-2">
-                {project.tech?.slice(0, 4).map((tech, idx) => (
-                  <TechBadge key={idx} variant="neutral">{tech}</TechBadge>
+              {/* Tech Stack */}
+              <div className="flex flex-wrap gap-2 pt-2">
+                {project.tech?.slice(0, 3).map((tech, idx) => (
+                  <span key={idx} className="px-2 py-1 text-[10px] font-mono border-2 border-base-content/20 text-base-content/70">
+                    {tech}
+                  </span>
                 ))}
-                {project.tech?.length > 4 && (
-                  <TechBadge>+{project.tech.length - 4}</TechBadge>
-                )}
-              </div>
-
-              {/* Actions */}
-              <div className="flex gap-3 pt-4 border-t border-base-content/10">
-                <button
-                  onClick={openModal}
-                  className="group flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-base-100 border-2 border-primary text-primary font-mono text-[10px] font-bold uppercase tracking-widest transition-all duration-200 shadow-[4px_4px_0px_0px_currentColor] hover:shadow-none hover:translate-x-[4px] hover:translate-y-[4px]"
-                >
-                  INSPECT
-                </button>
-                {project.live && project.live !== "#" && (
-                  <a
-                    href={project.live}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-base-100 border-2 border-secondary text-secondary font-mono text-[10px] font-bold uppercase tracking-widest transition-all duration-200 shadow-[4px_4px_0px_0px_currentColor] hover:shadow-none hover:translate-x-[4px] hover:translate-y-[4px]"
-                  >
-                    RUN
-                    <svg className="w-3 h-3 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                  </a>
+                {project.tech?.length > 3 && (
+                  <span className="px-2 py-1 text-[10px] font-mono border-2 border-base-content/10 text-base-content/40">
+                    +{project.tech.length - 3} MORE
+                  </span>
                 )}
               </div>
             </div>
 
-            {/* Decorative element */}
-            <div className="absolute top-0 right-0 w-20 h-20 bg-linear-to-br from-primary/10 to-secondary/10
-                      rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500
-                      transform translate-x-8 -translate-y-8" />
-          </GlassCard>
-        </TiltCard>
+            {/* Actions */}
+            <div className="flex border-t-2 border-base-content">
+              <button
+                onClick={openModal}
+                className={`group/btn flex-1 flex items-center justify-center gap-2 p-4 bg-base-100 text-primary font-mono text-[10px] font-bold uppercase tracking-widest transition-all hover:bg-primary hover:text-base-100 ${project.live && project.live !== "#" ? 'border-r-2 border-base-content' : ''}`}
+              >
+                INSPECT
+              </button>
+              {project.live && project.live !== "#" && (
+                <a
+                  href={project.live}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group/btn flex-1 flex items-center justify-center gap-2 p-4 bg-base-100 text-secondary font-mono text-[10px] font-bold uppercase tracking-widest transition-all hover:bg-secondary hover:text-base-100"
+                >
+                  RUN
+                  <svg className="w-3 h-3 transition-transform group-hover/btn:translate-x-1 group-hover/btn:-translate-y-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                </a>
+              )}
+            </div>
+        </div>
       </motion.div>
 
       <ProjectModal

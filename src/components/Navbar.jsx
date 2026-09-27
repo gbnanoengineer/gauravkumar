@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { FaSun, FaMoon, FaFileDownload } from 'react-icons/fa'
-import { FiMenu, FiX } from 'react-icons/fi'
+import { FiMenu, FiX, FiHome, FiBriefcase, FiFolder } from 'react-icons/fi'
 import useFetch from '@/hooks/useFetch'
 import ResumePreview from './ResumePreview'
 
@@ -180,17 +180,16 @@ export default function Navbar() {
           }`}>
             
             {/* Logo / Brand (Desktop & Mobile) */}
-            <a href="#home" className="flex items-center gap-2 px-2" onClick={(e) => handleNavClick(e, '#home')} aria-label="Gaurav Kumar - Home">
-              <span className="w-10 h-10 flex items-center justify-center bg-white border-2 border-base-content overflow-hidden shrink-0">
-                <Image
-                  src="/gaurav_logo.png"
-                  alt="Gaurav Kumar logo"
-                  width={40}
-                  height={40}
-                  className="w-8 h-8 object-contain"
-                  priority
-                />
-              </span>
+            <a href="#home" className="flex items-center gap-2 px-1" onClick={(e) => handleNavClick(e, '#home')} aria-label="Gaurav Kumar - Home">
+              <Image
+                src="/gaurav_logo.png"
+                alt="Gaurav Kumar logo"
+                width={140}
+                height={64}
+                className="logo-theme-aware h-10 sm:h-12 lg:h-14 w-auto object-contain shrink-0"
+                priority
+                unoptimized
+              />
             </a>
 
             {/* Desktop Navigation */}
@@ -248,12 +247,6 @@ export default function Navbar() {
               >
                 <FaFileDownload className="w-4 h-4" />
               </ResumePreview>
-              <button
-                className="w-10 h-10 flex items-center justify-center border-2 border-primary bg-primary text-primary-content shadow-[2px_2px_0px_0px_var(--color-base-content)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px]"
-                onClick={() => setIsOpen(prev => !prev)}
-              >
-                {isOpen ? <FiX className="w-5 h-5" /> : <FiMenu className="w-5 h-5" />}
-              </button>
             </div>
           </div>
         </div>
@@ -263,62 +256,90 @@ export default function Navbar() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            className="fixed inset-0 z-40 bg-base-100 border-x-8 border-base-content lg:hidden flex flex-col justify-center px-6"
-            initial={{ opacity: 0, x: '100%' }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: '100%' }}
-            transition={{ type: "spring", damping: 25, stiffness: 200 }}
+            className="fixed inset-0 z-50 bg-base-100/95 backdrop-blur-md lg:hidden flex flex-col pt-24 px-8 pb-32 overflow-y-auto"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.2 }}
           >
-            <div className="absolute top-8 left-6 font-mono font-bold text-2xl uppercase tracking-widest text-primary">
-              {'>'} SYSTEM_MENU
+            <div className="flex justify-between items-center mb-8">
+              <span className="font-mono font-bold text-sm uppercase tracking-widest text-primary/70">Navigation</span>
+              <button onClick={() => setIsOpen(false)} className="p-2 -mr-2 text-base-content">
+                <FiX className="w-6 h-6" />
+              </button>
             </div>
             
-            <ul className="space-y-6 text-center mt-12">
+            <ul className="flex flex-col gap-6">
               {navItems.map((item, index) => {
                 const isActive = currentSection === item.id;
                 return (
                   <motion.li 
                     key={item.id}
-                    initial={{ opacity: 0, x: 50 }}
+                    initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.05 + 0.1 }}
+                    transition={{ delay: index * 0.05 }}
                   >
                     <a
                       href={item.href}
                       onClick={(e) => handleNavClick(e, item.href)}
-                      className={`inline-block px-6 py-3 border-2 transition-all font-mono text-xl font-bold uppercase tracking-widest ${
+                      className={`block text-2xl font-display font-bold tracking-wide transition-colors ${
                         isActive
-                          ? 'border-base-content bg-base-content text-base-100 shadow-[6px_6px_0px_0px_var(--color-primary)]'
-                          : 'border-base-content/20 text-base-content hover:border-primary hover:text-primary hover:shadow-[4px_4px_0px_0px_currentColor]'
+                          ? 'text-primary'
+                          : 'text-base-content hover:text-primary'
                       }`}
                     >
-                      {isActive ? `[ ${item.label} ]` : item.label}
+                      {item.label}
                     </a>
                   </motion.li>
                 )
               })}
             </ul>
 
-            <motion.div 
-              className="absolute bottom-12 left-0 right-0 flex justify-center gap-6 px-6"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-            >
-               <ThemeToggle toggleTheme={toggleTheme} theme={theme} />
+            <div className="mt-12 flex flex-col gap-6 border-t border-base-content/10 pt-8">
+               <div className="flex items-center justify-between">
+                 <span className="font-mono text-xs uppercase tracking-widest text-base-content/60">Theme</span>
+                 <ThemeToggle toggleTheme={toggleTheme} theme={theme} />
+               </div>
+               
                <ResumePreview
                   resumeUrl={contactData?.resumeLink}
                   onTriggerClick={downloadResume}
-                  wrapperClassName="w-full max-w-xs"
-                  triggerClassName="relative w-full px-6 py-4 border-2 border-base-content bg-base-100 text-base-content shadow-[6px_6px_0px_0px_currentColor] active:shadow-none active:translate-x-[6px] active:translate-y-[6px] flex items-center justify-center gap-3 font-mono font-bold uppercase tracking-widest"
+                  wrapperClassName="w-full"
+                  triggerClassName="w-full py-4 border border-base-content/20 bg-base-200 text-base-content flex items-center justify-center gap-3 font-mono text-sm uppercase tracking-widest hover:border-primary transition-colors"
                 >
-                  <FaFileDownload className="w-5 h-5" />
-                  <span>FETCH_RESUME</span>
+                  <FaFileDownload className="w-4 h-4" />
+                  <span>Fetch Resume</span>
                 </ResumePreview>
-            </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-[60] bg-base-100 border-t-2 border-base-content/20 shadow-[0_-4px_10px_rgba(0,0,0,0.2)] pb-safe">
+        <div className="flex justify-around items-center h-[3.5rem] px-2">
+          {/* Home */}
+          <a href="#home" onClick={(e) => handleNavClick(e, '#home')} className={`flex flex-col items-center justify-center w-full h-full space-y-1 ${currentSection === 'home' || !currentSection ? 'text-primary' : 'text-base-content/60'}`}>
+            <FiHome className="w-[1.125rem] h-[1.125rem]" />
+            <span className="text-[9px] font-mono uppercase tracking-widest mt-0.5">Home</span>
+          </a>
+          {/* Experience */}
+          <a href="#experience" onClick={(e) => handleNavClick(e, '#experience')} className={`flex flex-col items-center justify-center w-full h-full space-y-1 ${currentSection === 'experience' ? 'text-primary' : 'text-base-content/60'}`}>
+            <FiBriefcase className="w-[1.125rem] h-[1.125rem]" />
+            <span className="text-[9px] font-mono uppercase tracking-widest mt-0.5">Exp</span>
+          </a>
+          {/* Projects */}
+          <a href="#projects" onClick={(e) => handleNavClick(e, '#projects')} className={`flex flex-col items-center justify-center w-full h-full space-y-1 ${currentSection === 'projects' ? 'text-primary' : 'text-base-content/60'}`}>
+            <FiFolder className="w-[1.125rem] h-[1.125rem]" />
+            <span className="text-[9px] font-mono uppercase tracking-widest mt-0.5">Work</span>
+          </a>
+          {/* More (Menu) */}
+          <button onClick={() => setIsOpen(prev => !prev)} className={`flex flex-col items-center justify-center w-full h-full space-y-1 ${isOpen ? 'text-primary' : 'text-base-content/60'}`}>
+            {isOpen ? <FiX className="w-[1.125rem] h-[1.125rem]" /> : <FiMenu className="w-[1.125rem] h-[1.125rem]" />}
+            <span className="text-[9px] font-mono uppercase tracking-widest mt-0.5">More</span>
+          </button>
+        </div>
+      </div>
     </>
   )
 }

@@ -27,10 +27,10 @@ export default function AdminRedirect() {
   }, [session, status, router])
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="text-center">
-        <div className="animate-spin rounded-none h-16 w-16 border-4 border-base-content bg-primary mx-auto mb-4"></div>
-        <p className="text-gray-600">Redirecting...</p>
+    <div className="min-h-screen flex items-center justify-center bg-base-200">
+      <div className="text-center font-mono">
+        <div className="w-10 h-10 border-2 border-primary border-t-transparent animate-spin mx-auto mb-3"></div>
+        <p className="text-xs uppercase tracking-widest text-base-content/60">Routing to Admin Operations...</p>
       </div>
     </div>
   )
