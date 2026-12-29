@@ -1,4 +1,5 @@
 import React from 'react'
+import '../portfolio.css'
 import ViewAllProjects from '../../components/sections/ViewAllProjects'
 
 export const metadata = {
@@ -12,7 +13,7 @@ export const metadata = {
 
 const page = () => {
   return (
-    <ViewAllProjects />
+    <div className="pf-site"><ViewAllProjects /></div>
   )
 }
 

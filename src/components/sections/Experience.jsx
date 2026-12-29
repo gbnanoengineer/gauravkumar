@@ -2,12 +2,10 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion'
-import { FiBriefcase, FiCalendar, FiMapPin, FiCheckCircle, FiGlobe } from 'react-icons/fi'
-import GlassCard from '@/components/ui/GlassCard'
+import { motion, AnimatePresence } from 'framer-motion'
+import { FiBriefcase, FiCalendar, FiMapPin, FiGlobe } from 'react-icons/fi'
 import SectionHeading from '@/components/ui/SectionHeading'
 import TechBadge from '@/components/ui/TechBadge'
-import VerticalTimeline from '@/components/ui/VerticalTimeline'
 import useFetch from '@/hooks/useFetch'
 import { optimizeImageUrl } from '@/utils/imageOptimization'
 
@@ -145,106 +143,23 @@ const ExperienceModal = ({ isOpen, onClose, exp }) => {
   )
 }
 
-const ExperienceCard = ({ exp, side, isLatest, onInspect }) => {
-  return (
-    <div onClick={() => onInspect(exp)} className="cursor-pointer block">
-      <GlassCard
-        className="group relative p-4 md:p-8 shadow-lg border border-base-content/10 hover:border-primary/50 transition-all duration-500"
-      >
-      <div className="flex flex-col gap-4 mb-6 items-start w-full min-w-0">
-        <div className="flex flex-col gap-3 w-full min-w-0">
-          {/* Top Row: System Tags */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center justify-center px-3 py-1 bg-base-100 text-base-content border-2 border-base-content shadow-[4px_4px_0_0_currentColor] font-mono text-[10px] sm:text-xs uppercase tracking-widest shrink-0 h-fit w-fit">
-              [ STOP_{new Date(exp.startDate).getFullYear()} ]
-            </div>
-            {isLatest && (
-              <div className="inline-flex items-center justify-center px-2 py-1 bg-secondary text-base-100 font-mono text-[10px] sm:text-xs uppercase tracking-widest border-2 border-base-content shadow-[4px_4px_0_0_currentColor] animate-pulse shrink-0 h-fit w-fit">
-                [ LATEST ]
-              </div>
-            )}
-          </div>
+const month = value => value ? new Date(value).toLocaleDateString('en-US', {month:'short',year:'numeric',timeZone:'UTC'}) : 'Present'
 
-          {/* Second Row: Company Identity */}
-          <div className="flex flex-row items-center gap-3 w-full min-w-0">
-            {exp.companyLogo && (
-              <img
-                src={optimizeImageUrl(exp.companyLogo, { width: 80 })}
-                alt={`${exp.company} logo`}
-                className="w-8 h-8 object-contain bg-base-100 border-2 border-base-content shadow-[4px_4px_0_0_currentColor] shrink-0"
-              />
-            )}
-            <div className="inline-flex items-center px-2 md:px-3 py-1 bg-base-100 text-base-content border-2 border-base-content shadow-[4px_4px_0_0_currentColor] font-mono text-[10px] sm:text-xs uppercase tracking-widest transition-all flex-1 min-w-0 break-words h-fit w-full">
-              <span className="truncate whitespace-normal break-all line-clamp-2 md:line-clamp-1">{exp.company.toUpperCase().replace(/\s+/g, '_')}</span>
-            </div>
-            {exp.companyWebsite && (
-              <a
-                href={exp.companyWebsite}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center justify-center p-1.5 bg-base-100 text-base-content/60 hover:text-primary border-2 border-base-content shadow-[4px_4px_0_0_currentColor] transition-all shrink-0 h-fit"
-                title={`${exp.company} website`}
-              >
-                <FiGlobe className="w-4 h-4" />
-              </a>
-            )}
-          </div>
-        </div>
-
-        <div>
-          <h3 className="text-xl md:text-2xl font-display font-black tracking-tight text-base-content group-hover:text-primary transition-colors text-left">
-            {exp.position}
-          </h3>
-          
-          <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-base-content/60 mt-3 justify-start">
-            <div className="flex items-center gap-1.5 bg-base-200/50 px-2 py-1 border border-base-content/10">
-              <FiCalendar className="w-3 h-3" />
-              <span>
-                {new Date(exp.startDate).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })} - 
-                {exp.endDate ? new Date(exp.endDate).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : ' Present'}
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5 px-2 py-1">
-              <FiMapPin className="w-3 h-3" />
-              {exp.location}
-            </div>
-          </div>
-        </div>
+function ExperienceCard({exp,onInspect}) {
+  return <article className="pf-job">
+    <small>{month(exp.startDate)} – {month(exp.endDate)}</small>
+    <div>
+      <h3><button onClick={()=>onInspect(exp)}>{exp.position} ↗</button></h3>
+      <div className="pf-company">
+        {exp.companyLogo && <img src={optimizeImageUrl(exp.companyLogo,{width:80})} alt="" width="26" height="26"/>}
+        {exp.companyWebsite ? <a href={exp.companyWebsite} target="_blank" rel="noreferrer">{exp.company} ↗</a> : exp.company}
+        {exp.location && <span> · {exp.location}</span>}
       </div>
-
-      <p className="text-base-content/70 text-xs md:text-sm leading-relaxed mb-6 font-mono line-clamp-3 text-left">
-        {exp.description}
-      </p>
-
-      {/* Tech Stack Preview */}
-      {exp.technologies?.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-6 justify-start">
-          {exp.technologies.slice(0, 3).map((tech, i) => (
-            <TechBadge key={i} variant="neutral">{tech}</TechBadge>
-          ))}
-          {exp.technologies.length > 3 && (
-            <span className="text-[10px] font-mono text-base-content/50 px-2 py-1 border border-base-content/10 flex items-center justify-center">
-              +{exp.technologies.length - 3} MORE
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Inspect Button */}
-      <div className="flex justify-start pt-4 border-t border-base-content/10">
-          <div
-            className="group mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-base-100 border-2 border-primary text-primary font-mono text-xs font-bold uppercase tracking-[0.2em] transition-all duration-200 shadow-[4px_4px_0px_0px_currentColor] group-hover:shadow-none group-hover:translate-x-[4px] group-hover:translate-y-[4px]"
-          >
-            INSPECT_DETAILS
-            <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-            </svg>
-          </div>
-      </div>
-    </GlassCard>
+      <p>{exp.description}</p>
+      <div className="pf-tags">{exp.technologies?.map(t=><span key={t}>{t}</span>)}</div>
+      <button className="pf-details" onClick={()=>onInspect(exp)}>View responsibilities ↗</button>
     </div>
-  )
+  </article>
 }
 
 const Experience = () => {
@@ -293,23 +208,7 @@ const Experience = () => {
           title="Professional Experience"
         />
 
-        <VerticalTimeline
-          items={experiences}
-          keyExtractor={(exp, index) => exp._id || index}
-          renderItem={(exp, index, side) => (
-            <ExperienceCard 
-              exp={exp} 
-              side={side} 
-              isLatest={index === 0} 
-              onInspect={openModal}
-            />
-          )}
-          emptyState={
-            <div className="text-center py-20 text-base-content/50">
-              No experience records found.
-            </div>
-          }
-        />
+        {experiences.length ? experiences.map((exp,index)=><ExperienceCard key={exp._id || index} exp={exp} onInspect={openModal}/>) : <p>No experience records found.</p>}
       </div>
 
       <ExperienceModal 

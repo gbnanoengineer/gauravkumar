@@ -210,14 +210,8 @@ const SkillsAdmin = () => {
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-5 bg-base-100 border-2 border-base-content shadow-[3px_3px_0_0_currentColor]">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-primary font-mono text-xs font-black tracking-widest uppercase">[EXPERTISE]</span>
-            <span className="text-base-content/40 font-mono text-xs">//</span>
-            <span className="text-base-content/60 font-mono text-xs uppercase">SKILLS_&_LEARNING</span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-mono font-black uppercase tracking-wider text-base-content mt-0.5">
-            SKILLS_&_COURSES
-          </h1>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Skills & courses</h1>
+          <p className="text-sm text-base-content/60 mt-1">Manage technical skills and learning records.</p>
         </div>
         
         <div className="flex items-center gap-2 self-stretch sm:self-auto">
@@ -230,7 +224,7 @@ const SkillsAdmin = () => {
             className="flex-1 sm:flex-initial bg-primary text-primary-content border-2 border-base-content px-3.5 py-2 font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-[2px_2px_0_0_currentColor] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:brightness-110 transition-all"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>ADD_SKILL</span>
+            <span>Add skill</span>
           </button>
           <button
             onClick={() => {
@@ -241,7 +235,7 @@ const SkillsAdmin = () => {
             className="flex-1 sm:flex-initial bg-base-200 text-base-content border-2 border-base-content px-3.5 py-2 font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-[2px_2px_0_0_currentColor] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-base-300 transition-all"
           >
             <BookOpen className="w-3.5 h-3.5 text-secondary" />
-            <span>ADD_COURSE</span>
+            <span>Add course</span>
           </button>
         </div>
       </div>

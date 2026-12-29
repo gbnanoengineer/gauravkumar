@@ -341,7 +341,7 @@ function AdminLoginForm() {
                 transition={{ delay: 0.3, duration: 0.4 }}
                 className="text-2xl font-mono font-bold uppercase tracking-widest text-base-content"
               >
-                [ ADMIN_ACCESS ]
+                Sign in to your portfolio
               </motion.h1>
               
               <motion.p
@@ -350,7 +350,7 @@ function AdminLoginForm() {
                 transition={{ delay: 0.4, duration: 0.4 }}
                 className="mt-4 text-base-content/70 font-mono text-xs uppercase tracking-wider"
               >
-                Secure access to portfolio dashboard
+                Manage your portfolio content securely.
               </motion.p>
             </div>
 

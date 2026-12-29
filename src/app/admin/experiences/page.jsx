@@ -241,14 +241,8 @@ const ExperiencesAdmin = () => {
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-5 bg-base-100 border-2 border-base-content shadow-[3px_3px_0_0_currentColor]">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-primary font-mono text-xs font-black tracking-widest uppercase">[RECORDS]</span>
-            <span className="text-base-content/40 font-mono text-xs">//</span>
-            <span className="text-base-content/60 font-mono text-xs uppercase">WORK_HISTORY</span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-mono font-black uppercase tracking-wider text-base-content mt-0.5">
-            EXPERIENCE_MANAGER
-          </h1>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Work experience</h1>
+          <p className="text-sm text-base-content/60 mt-1">Manage your professional experience and responsibilities.</p>
         </div>
         
         <button
@@ -259,7 +253,7 @@ const ExperiencesAdmin = () => {
           className="bg-primary text-primary-content border-2 border-base-content px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-[2px_2px_0_0_currentColor] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:brightness-110 transition-all shrink-0 self-stretch sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>ADD_EXPERIENCE</span>
+          <span>Add experience</span>
         </button>
       </div>
 

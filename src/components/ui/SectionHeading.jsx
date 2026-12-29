@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion'
 
 /**
- * Terminal-style section heading matching the Hacker/Architect theme.
+ * Consistent portfolio section heading.
  */
 export default function SectionHeading({
   icon: Icon,
@@ -12,8 +12,7 @@ export default function SectionHeading({
   description,
   className = '',
 }) {
-  // Format eyebrow to look like a system tag
-  const formattedEyebrow = eyebrow ? `SYS.${eyebrow.replace(/\s+/g, '_').toUpperCase()}` : '';
+  const formattedEyebrow = eyebrow?.replaceAll("_", " ")
 
   return (
     <motion.div
@@ -21,7 +20,7 @@ export default function SectionHeading({
       whileInView={{ opacity: 1, x: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.6 }}
-      className={`text-left mb-16 border-l-4 border-primary pl-6 ${className}`}
+      className={`pf-heading text-left mb-9 ${className}`}
     >
       {eyebrow && (
         <div className="inline-flex items-center gap-2 mb-4">
