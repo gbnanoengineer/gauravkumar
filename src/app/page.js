@@ -1,3 +1,4 @@
+import './portfolio.css'
 import ConditionalNavbar from '@/components/ConditionalNavbar'
 import Hero from '@/components/sections/Hero'
 import Projects from '@/components/sections/Projects'
@@ -22,12 +23,12 @@ export default async function Home() {
   const contact = await getContact()
 
   return (
-    <main className="min-h-screen bg-base-100 text-base-content selection:bg-primary selection:text-primary-content">
+    <main className="pf-site min-h-screen bg-base-100 text-base-content selection:bg-primary selection:text-primary-content">
       <ConditionalNavbar />
 
       <Hero contact={contact} />
-      <Experience />
       <Projects />
+      <Experience />
       <DeferredSkillsEducation />
       <Certifications />
       <DeferredAchievementsContactAdmin />

@@ -1,7 +1,7 @@
 'use client'
 
 import { motion, AnimatePresence } from 'framer-motion'
-import { FaGithub, FaExternalLinkAlt, FaTimes, FaCode, FaRocket, FaStar, FaEye, FaArrowRight } from 'react-icons/fa'
+import { FaGithub, FaExternalLinkAlt, FaTimes, FaCode, FaRocket } from 'react-icons/fa'
 import { FiCopy, FiCheck, FiBookOpen, FiLock } from 'react-icons/fi'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
@@ -9,11 +9,10 @@ import Link from 'next/link'
 import useFetch from '@/hooks/useFetch'
 import { optimizeImageUrl } from '@/utils/imageOptimization'
 import { ProjectsSkeleton } from '@/components/ui/SkeletonCard'
-import TiltCard from '@/components/ui/TiltCard'
 import TechBadge from '@/components/ui/TechBadge'
-import GlassCard from '@/components/ui/GlassCard'
 import SectionHeading from '@/components/ui/SectionHeading'
 import dynamic from 'next/dynamic'
+import PortfolioScene from '../PortfolioScene'
 
 // react-markdown + mermaid are heavy and only needed once someone opens a
 // README, so keep them out of the initial homepage bundle.
@@ -306,98 +305,27 @@ const ProjectCard = ({ project, index }) => {
   const closeModal = () => setShowModal(false)
   const handleImageError = () => setImageError(true)
 
+  const scene = ['turnstile','droidhost','mentorlink'].indexOf(project.title?.trim().toLowerCase()) + 1
   return (
     <>
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: index * 0.1, duration: 0.6 }}
-      >
-        <div className="h-full flex flex-col group bg-base-100 border-2 border-base-content shadow-[6px_6px_0_0_currentColor] hover:shadow-none hover:translate-x-[6px] hover:translate-y-[6px] hover:border-primary transition-all duration-300">
-            {/* Project Image */}
-            <div className="relative h-48 md:h-56 bg-base-300/30 border-b-2 border-base-content overflow-hidden cursor-pointer" onClick={openModal}>
-              {project.image && !imageError ? (
-                <img
-                  src={optimizeImageUrl(project.image, { width: 500, quality: 75 })}
-                  alt={project.title}
-                  className="w-full h-full object-cover transition-all duration-700 group-hover:scale-105 grayscale group-hover:grayscale-0"
-                  onError={handleImageError}
-                  loading="lazy"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-base-200">
-                  <div className="text-5xl font-display font-black text-base-content/20 tracking-tighter">
-                    {project.title.substring(0, 2).toUpperCase()}
-                  </div>
-                </div>
-              )}
-
-              {/* Category badge */}
-              <div className="absolute top-4 left-4 z-10">
-                <span className="px-2 py-1 bg-base-100 text-base-content font-mono text-[10px] font-bold uppercase tracking-widest border-2 border-base-content shadow-[3px_3px_0_0_currentColor]">
-                  {project.category || 'SYSTEM'}
-                </span>
-              </div>
-              
-              {/* Hover overlay hint */}
-              <div className="absolute inset-0 bg-primary/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
-                 <span className="px-4 py-2 bg-base-100 text-primary border-2 border-primary font-mono text-xs font-bold uppercase tracking-widest shadow-[4px_4px_0_0_currentColor]">
-                   [ INITIATE_INSPECT ]
-                 </span>
-              </div>
-            </div>
-
-            {/* Content */}
-            <div className="p-6 space-y-4 flex-1 flex flex-col">
-              <div className="flex-1 cursor-pointer" onClick={openModal}>
-                <h3 className="text-xl md:text-2xl font-display font-black uppercase tracking-tight text-base-content mb-3 group-hover:text-primary transition-colors">
-                  {project.title}
-                </h3>
-                <p className="text-base-content/70 font-mono text-xs leading-relaxed line-clamp-3">
-                  {project.description}
-                </p>
-              </div>
-
-              {/* Tech Stack */}
-              <div className="flex flex-wrap gap-2 pt-2">
-                {project.tech?.slice(0, 3).map((tech, idx) => (
-                  <span key={idx} className="px-2 py-1 text-[10px] font-mono border-2 border-base-content/20 text-base-content/70">
-                    {tech}
-                  </span>
-                ))}
-                {project.tech?.length > 3 && (
-                  <span className="px-2 py-1 text-[10px] font-mono border-2 border-base-content/10 text-base-content/40">
-                    +{project.tech.length - 3} MORE
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex border-t-2 border-base-content">
-              <button
-                onClick={openModal}
-                className={`group/btn flex-1 flex items-center justify-center gap-2 p-4 bg-base-100 text-primary font-mono text-[10px] font-bold uppercase tracking-widest transition-all hover:bg-primary hover:text-base-100 ${project.live && project.live !== "#" ? 'border-r-2 border-base-content' : ''}`}
-              >
-                INSPECT
-              </button>
-              {project.live && project.live !== "#" && (
-                <a
-                  href={project.live}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group/btn flex-1 flex items-center justify-center gap-2 p-4 bg-base-100 text-secondary font-mono text-[10px] font-bold uppercase tracking-widest transition-all hover:bg-secondary hover:text-base-100"
-                >
-                  RUN
-                  <svg className="w-3 h-3 transition-transform group-hover/btn:translate-x-1 group-hover/btn:-translate-y-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                  </svg>
-                </a>
-              )}
-            </div>
+      <article className="pf-card">
+        <button onClick={openModal} className="pf-cover" aria-label={'View '+project.title}>
+          {scene ? <PortfolioScene index={scene}/> : project.image && !imageError ?
+            <img src={optimizeImageUrl(project.image,{width:600,quality:80})} loading="lazy" onError={handleImageError} alt=""/> :
+            <span>{project.title?.slice(0,2)}</span>}
+        </button>
+        <div className="pf-copy">
+          {project.category && <small>{project.category}</small>}
+          <h3><button onClick={openModal}>{project.title} ↗</button></h3>
+          <p className="line-clamp-3">{project.description}</p>
+          <div className="pf-tags">{project.tech?.slice(0,3).map(t=><span key={t}>{t}</span>)}
+            {project.tech?.length>3 && <span>+{project.tech.length-3}</span>}
+          </div>
+          <div className="pf-links"><button onClick={openModal}>View details</button>
+            {project.live && project.live!=='#' && <a href={project.live} target="_blank" rel="noreferrer">Live ↗</a>}
+          </div>
         </div>
-      </motion.div>
-
+      </article>
       <ProjectModal
         isOpen={showModal}
         onClose={closeModal}
@@ -412,7 +340,7 @@ export default function Projects() {
   const [selectedCategory, setSelectedCategory] = useState('all')
 
   const projects = Array.isArray(data?.projects) ? data.projects : []
-  const categories = ['all', 'web', 'mobile', 'ai/ml', 'backend']
+  const categories = ['all', ...new Set(projects.map(p => p.category?.toLowerCase()).filter(Boolean))]
 
   const filteredProjects = selectedCategory === 'all'
     ? projects
@@ -445,7 +373,7 @@ export default function Projects() {
         {/* Section Header */}
         <SectionHeading
           icon={FaCode}
-          eyebrow="PORTFOLIO_PROJECTS"
+          eyebrow="Portfolio"
           title="Featured Projects"
           description="Showcase of my best work in web development, mobile apps, and innovative solutions."
         />
@@ -453,6 +381,9 @@ export default function Projects() {
 
 
         {/* Projects Grid */}
+        <div className="pf-filters" aria-label="Filter projects">
+          {categories.map(category => <button key={category} type="button" aria-pressed={selectedCategory === category} onClick={() => setSelectedCategory(category)}>{category === 'all' ? 'All projects' : category}</button>)}
+        </div>
         <motion.div
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16"
           initial={{ opacity: 0 }}
@@ -485,7 +416,7 @@ export default function Projects() {
                 whileTap={{ scale: 0.98 }}
                 className="group inline-flex items-center justify-center gap-2 px-8 py-4 bg-base-100 border-2 border-primary text-primary font-mono text-sm font-bold uppercase tracking-[0.2em] transition-all duration-200 shadow-[6px_6px_0px_0px_currentColor] hover:shadow-none hover:translate-x-[6px] hover:translate-y-[6px]"
               >
-                VIEW_ALL_PROJECTS
+                View all projects
                 <svg className="w-5 h-5 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>

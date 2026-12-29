@@ -1,11 +1,11 @@
 'use client'
 
 import { useTheme } from './theme-provider'
-import Image from 'next/image'
+
 import { motion, AnimatePresence } from 'framer-motion'
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { FaSun, FaMoon, FaFileDownload } from 'react-icons/fa'
-import { FiMenu, FiX, FiHome, FiBriefcase, FiFolder } from 'react-icons/fi'
+import { useState, useEffect, useCallback } from 'react'
+import { FaSun, FaMoon } from 'react-icons/fa'
+import { FiMenu, FiX } from 'react-icons/fi'
 import useFetch from '@/hooks/useFetch'
 import ResumePreview from './ResumePreview'
 
@@ -162,184 +162,16 @@ export default function Navbar() {
   }, [activeSection])
 
   return (
-    <>
-      <motion.nav
-        className={`fixed left-0 right-0 z-50 transition-all duration-300 ease-out px-4 ${
-          isScrolled ? 'top-4' : 'top-6'
-        }`}
-        initial={{ y: -100 }}
-        animate={{ y: 0 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 30, delay: 0.1 }}
-      >
-        <div className="max-w-6xl mx-auto">
-          {/* Brutalist Box */}
-          <div className={`flex items-center justify-between p-2 lg:px-4 lg:py-2 transition-all duration-300 ${
-            isScrolled 
-              ? 'bg-base-100 border-2 border-base-content shadow-[6px_6px_0px_0px_currentColor]' 
-              : 'bg-base-100/90 backdrop-blur-sm border-2 border-base-content/20 shadow-[4px_4px_0px_0px_currentColor]'
-          }`}>
-            
-            {/* Logo / Brand (Desktop & Mobile) */}
-            <a href="#home" className="flex items-center gap-2 px-1" onClick={(e) => handleNavClick(e, '#home')} aria-label="Gaurav Kumar - Home">
-              <Image
-                src="/gaurav_logo.png"
-                alt="Gaurav Kumar logo"
-                width={140}
-                height={64}
-                className="logo-theme-aware h-10 sm:h-12 lg:h-14 w-auto object-contain shrink-0"
-                priority
-                unoptimized
-              />
-            </a>
-
-            {/* Desktop Navigation */}
-            <div className="hidden lg:flex items-center">
-              <ul className="flex items-center space-x-1">
-                {navItems.map((item) => {
-                  const isActive = currentSection === item.id;
-                  return (
-                    <li key={item.id}>
-                      <a
-                        href={item.href}
-                        onClick={(e) => handleNavClick(e, item.href)}
-                        className={`relative px-4 py-2 block transition-all font-mono text-xs font-bold uppercase tracking-widest whitespace-nowrap ${
-                          isActive
-                            ? 'bg-base-content text-base-100 shadow-[2px_2px_0px_0px_var(--color-primary)] translate-x-[-2px] translate-y-[-2px]'
-                            : 'text-base-content hover:bg-base-200 hover:text-primary hover:shadow-[2px_2px_0px_0px_currentColor] hover:translate-x-[-2px] hover:translate-y-[-2px]'
-                        }`}
-                      >
-                        {isActive ? `[ ${item.label} ]` : item.label}
-                      </a>
-                    </li>
-                  )
-                })}
-              </ul>
-
-              {/* Separator */}
-              <div className="w-[2px] h-6 bg-base-content/20 mx-4" />
-              
-              <div className="flex items-center gap-4">
-                <ResumePreview
-                  resumeUrl={contactData?.resumeLink}
-                  onTriggerClick={downloadResume}
-                  disabled={loading || !contactData}
-                  triggerClassName="group relative px-6 py-2 bg-base-100 border-2 border-base-content text-base-content font-mono text-xs font-bold uppercase tracking-widest transition-all duration-200 shadow-[4px_4px_0px_0px_currentColor] hover:shadow-none hover:translate-x-[4px] hover:translate-y-[4px] flex items-center gap-2 disabled:opacity-50"
-                >
-                  {loading ? (
-                    <div className="w-4 h-4 border-2 border-base-content/30 border-t-base-content rounded-full animate-spin"></div>
-                  ) : (
-                    <FaFileDownload className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" />
-                  )}
-                  <span>RESUME</span>
-                </ResumePreview>
-                <div className="border-l-2 border-base-content/20 pl-4">
-                  <ThemeToggle toggleTheme={toggleTheme} theme={theme} />
-                </div>
-              </div>
-            </div>
-
-            {/* Mobile Navigation Header */}
-            <div className="flex lg:hidden items-center gap-4">
-              <ResumePreview
-                resumeUrl={contactData?.resumeLink}
-                onTriggerClick={downloadResume}
-                triggerClassName="relative w-10 h-10 flex items-center justify-center border-2 border-base-content bg-base-100 text-base-content shadow-[2px_2px_0px_0px_currentColor] active:shadow-none active:translate-x-[2px] active:translate-y-[2px]"
-              >
-                <FaFileDownload className="w-4 h-4" />
-              </ResumePreview>
-            </div>
-          </div>
-        </div>
-      </motion.nav>
-
-      {/* Mobile Menu Overlay */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            className="fixed inset-0 z-50 bg-base-100/95 backdrop-blur-md lg:hidden flex flex-col pt-24 px-8 pb-32 overflow-y-auto"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.2 }}
-          >
-            <div className="flex justify-between items-center mb-8">
-              <span className="font-mono font-bold text-sm uppercase tracking-widest text-primary/70">Navigation</span>
-              <button onClick={() => setIsOpen(false)} className="p-2 -mr-2 text-base-content">
-                <FiX className="w-6 h-6" />
-              </button>
-            </div>
-            
-            <ul className="flex flex-col gap-6">
-              {navItems.map((item, index) => {
-                const isActive = currentSection === item.id;
-                return (
-                  <motion.li 
-                    key={item.id}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.05 }}
-                  >
-                    <a
-                      href={item.href}
-                      onClick={(e) => handleNavClick(e, item.href)}
-                      className={`block text-2xl font-display font-bold tracking-wide transition-colors ${
-                        isActive
-                          ? 'text-primary'
-                          : 'text-base-content hover:text-primary'
-                      }`}
-                    >
-                      {item.label}
-                    </a>
-                  </motion.li>
-                )
-              })}
-            </ul>
-
-            <div className="mt-12 flex flex-col gap-6 border-t border-base-content/10 pt-8">
-               <div className="flex items-center justify-between">
-                 <span className="font-mono text-xs uppercase tracking-widest text-base-content/60">Theme</span>
-                 <ThemeToggle toggleTheme={toggleTheme} theme={theme} />
-               </div>
-               
-               <ResumePreview
-                  resumeUrl={contactData?.resumeLink}
-                  onTriggerClick={downloadResume}
-                  wrapperClassName="w-full"
-                  triggerClassName="w-full py-4 border border-base-content/20 bg-base-200 text-base-content flex items-center justify-center gap-3 font-mono text-sm uppercase tracking-widest hover:border-primary transition-colors"
-                >
-                  <FaFileDownload className="w-4 h-4" />
-                  <span>Fetch Resume</span>
-                </ResumePreview>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Mobile Bottom Navigation Bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-[60] bg-base-100 border-t-2 border-base-content/20 shadow-[0_-4px_10px_rgba(0,0,0,0.2)] pb-safe">
-        <div className="flex justify-around items-center h-[3.5rem] px-2">
-          {/* Home */}
-          <a href="#home" onClick={(e) => handleNavClick(e, '#home')} className={`flex flex-col items-center justify-center w-full h-full space-y-1 ${currentSection === 'home' || !currentSection ? 'text-primary' : 'text-base-content/60'}`}>
-            <FiHome className="w-[1.125rem] h-[1.125rem]" />
-            <span className="text-[9px] font-mono uppercase tracking-widest mt-0.5">Home</span>
-          </a>
-          {/* Experience */}
-          <a href="#experience" onClick={(e) => handleNavClick(e, '#experience')} className={`flex flex-col items-center justify-center w-full h-full space-y-1 ${currentSection === 'experience' ? 'text-primary' : 'text-base-content/60'}`}>
-            <FiBriefcase className="w-[1.125rem] h-[1.125rem]" />
-            <span className="text-[9px] font-mono uppercase tracking-widest mt-0.5">Exp</span>
-          </a>
-          {/* Projects */}
-          <a href="#projects" onClick={(e) => handleNavClick(e, '#projects')} className={`flex flex-col items-center justify-center w-full h-full space-y-1 ${currentSection === 'projects' ? 'text-primary' : 'text-base-content/60'}`}>
-            <FiFolder className="w-[1.125rem] h-[1.125rem]" />
-            <span className="text-[9px] font-mono uppercase tracking-widest mt-0.5">Work</span>
-          </a>
-          {/* More (Menu) */}
-          <button onClick={() => setIsOpen(prev => !prev)} className={`flex flex-col items-center justify-center w-full h-full space-y-1 ${isOpen ? 'text-primary' : 'text-base-content/60'}`}>
-            {isOpen ? <FiX className="w-[1.125rem] h-[1.125rem]" /> : <FiMenu className="w-[1.125rem] h-[1.125rem]" />}
-            <span className="text-[9px] font-mono uppercase tracking-widest mt-0.5">More</span>
-          </button>
-        </div>
+    <header className="pf-header" data-scrolled={isScrolled} onKeyDown={e=>{if(e.key==='Escape')setIsOpen(false)}}>
+      <div className="pf-bar">
+        <a className="pf-logo" href="#home" onClick={e=>handleNavClick(e,'#home')}><b>GK</b> Gaurav Kumar</a>
+        <nav id="pf-menu" className={isOpen?'is-open':''}>
+          {navItems.map(item=><a key={item.id} href={item.href} aria-current={currentSection===item.id?'location':undefined} onClick={e=>handleNavClick(e,item.href)}>{item.label}</a>)}
+        </nav>
+        <ThemeToggle theme={theme} toggleTheme={toggleTheme}/>
+        <ResumePreview resumeUrl={contactData?.resumeLink} onTriggerClick={downloadResume} disabled={loading || !!error || !contactData?.resumeLink} triggerClassName="pf-primary">Résumé ↗</ResumePreview>
+        <button className="pf-menu" aria-label="Toggle navigation" aria-controls="pf-menu" aria-expanded={isOpen} onClick={()=>setIsOpen(v=>!v)}>{isOpen?<FiX/>:<FiMenu/>}</button>
       </div>
-    </>
+    </header>
   )
 }
